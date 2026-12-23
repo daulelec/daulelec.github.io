@@ -130,7 +130,7 @@ const kindsAll=()=>[...KIND.filter(k=>S.stock.some(m=>m.d===k)),...new Set(S.sto
 const live=m=>m.q>0||S.z; // S.z: 다 쓴(0) 자재도 보기
 // 서버와 같은 규칙: 글자 맨 앞의 = + 는 수식이 되므로 뗀다
 const clean=s=>String(s).replace(/^[\s=+]+/,'').trim();
-const named=v=>/[\p{L}\p{N}]/u.test(v.a)&&+v.n>0&&!!clean(v.u);
+const named=v=>/[\p{L}\p{N}]/u.test(v.a)&&+v.n>0&&Number.isInteger(+v.n)&&!!clean(v.u);
 const waiting=()=>S.rep.filter(r=>r.st==='saving');
 
 // ----- 스크립트와 주고받기 -----
@@ -259,11 +259,12 @@ function sheet(){
   if(s.t==='new'){
     const v=s.v,c=cols(v.d),ok=named(v),ks=[...new Set([...kindsAll(),...KIND])];
     const dl=i=>`<datalist id="dl${i}">${[...new Set(S.stock.filter(m=>m.d===v.d).map(m=>m.f[i]).filter(Boolean))].sort(byNum).map(x=>`<option value="${E(x)}">`).join('')}</datalist>`;
-    const fld=(k,i)=>`<label>${c[i]}${i?'':' (꼭)'}<input data-n="${k}" id="n${k}" list="dl${i}" autocomplete="off" maxlength="40" value="${E(v[k])}">${dl(i)}</label>`;
+    const fld=(k,i)=>`<label style="order:${[1,3,5,6][i]}">${c[i]}${i?'':' (꼭)'}<input data-n="${k}" id="n${k}" list="dl${i}" autocomplete="off" maxlength="40" value="${E(v[k])}">${dl(i)}</label>`;
     h=head('새 자재 입고','목록에 있는 자재는 목록에서 골라 [입고]를 누르세요')
-    +`<div class="f"><label>대분류<select data-n="d" id="nd">${ks.map(k=>`<option ${k===v.d?'selected':''}>${E(k)}</option>`).join('')}</select></label>
-    ${['a','b','c'].map((k,i)=>fld(k,i)).join('')}
-    <label>수량 (꼭)<input data-n="n" id="nn" inputmode="numeric" value="${E(v.n)}"></label><label>단위<input data-n="u" id="nu" maxlength="10" value="${E(v.u)}"></label>${fld('m',3)}</div>
+    +`<div class="f"><label style="grid-column:1/-1">대분류<select data-n="d" id="nd">${ks.map(k=>`<option ${k===v.d?'selected':''}>${E(k)}</option>`).join('')}</select></label>
+    ${['a','b','c','m'].map(fld).join('')}
+    <label style="order:2">수량 (꼭)<input data-n="n" id="nn" inputmode="numeric" value="${E(v.n)}"></label><label style="order:4">단위<input data-n="u" id="nu" maxlength="10" value="${E(v.u)}"></label></div>
+    <p class="msg" id="nx" role="alert" ${v.n&&!Number.isInteger(+v.n)?'':'hidden'}>수량은 소수점 없이 넣어 주세요.</p>
     <div class="go">${s.e!=null?`<button data-a="cart">취소</button><button data-a="addnew" class="blk" ${ok?'':'disabled'}>수정 저장</button></div>`:`<button data-a="addnew" ${ok?'':'disabled'}>담기</button><button class="blue" data-a="runnew" ${ok?'':'disabled'}>${S.cart.length?`${S.cart.length+1}건 한꺼번에 실행`:'입고'}</button></div>`}`;
   }
   if(s.t==='memo')h=head('메모','단톡방에 알릴 말을 적습니다')+`<textarea id="mm" maxlength="1000" aria-label="메모 내용">${E(s.v)}</textarea><div class="go one"><button class="blk" data-a="runmemo" ${clean(s.v)?'':'disabled'}>저장하고 보고 글 보기</button></div>`;
@@ -330,7 +331,7 @@ document.addEventListener('input',e=>{
   if(t.id==='q'){S.q=t.value;list()}
   if(t.id==='mm'){s.v=t.value;$('sheet').querySelector('.blk').disabled=!clean(t.value)}
   if(t.id==='ln'||t.id==='lc'){s[t.id==='ln'?'name':'code']=t.value;$('sheet').querySelector('.blk').disabled=!(s.name.trim()&&s.code.trim())}
-  if(t.dataset.n&&t.dataset.n!=='d'){if(t.dataset.n==='n')t.value=t.value.replace(/\D/g,'').slice(0,5);s.v[t.dataset.n]=t.value;const L=t.parentNode.querySelector('datalist');if(L)[...L.options].some(o=>o.value===t.value)?t.removeAttribute('list'):t.setAttribute('list',L.id); /* 다 맞게 들어가면 추천 목록을 닫아 아래 칸을 가리지 않게 */const ok=named(s.v);$('sheet').querySelectorAll('.go button:not([data-a=cart])').forEach(b=>b.disabled=!ok)}
+  if(t.dataset.n&&t.dataset.n!=='d'){if(t.dataset.n==='n'){t.value=t.value.replace(/[^\d.]/g,'').slice(0,5);$('nx').hidden=!(t.value&&!Number.isInteger(+t.value))} /* 5.5 의 점을 지우면 55 가 되므로 지우지 않고 알린다 */s.v[t.dataset.n]=t.value;const L=t.parentNode.querySelector('datalist');if(L)[...L.options].some(o=>o.value===t.value)?t.removeAttribute('list'):t.setAttribute('list',L.id); /* 다 맞게 들어가면 추천 목록을 닫아 아래 칸을 가리지 않게 */const ok=named(s.v);$('sheet').querySelectorAll('.go button:not([data-a=cart])').forEach(b=>b.disabled=!ok)}
 });
 document.addEventListener('change',e=>{
   const t=e.target;
