@@ -55,8 +55,8 @@ header button{min-height:44px;font-size:14px}
   <div class="subs" id="subs"></div>
 </div>
 <style>
-#pend{display:none;margin:8px 12px 0;padding:6px 6px 6px 12px;border-radius:10px;border:2px solid var(--out);align-items:center;gap:8px;font-weight:700}
-#pend span{flex:1}
+.note{display:none;margin:8px 12px 0;padding:6px 6px 6px 12px;border-radius:10px;border:2px solid var(--out);align-items:center;gap:8px;font-weight:700}
+.note span{flex:1}
 #list{flex:1;overflow-y:auto;list-style:none;margin:0;padding:0}
 #list button{display:flex;width:100%;align-items:center;gap:10px;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:9px 12px;font-weight:400}
 #list b{display:block;font-size:19px;line-height:1.25}
@@ -66,7 +66,8 @@ header button{min-height:44px;font-size:14px}
 .bar{display:flex;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}
 .bar button{flex:1;min-height:52px}
 </style>
-<div id="pend"></div>
+<div id="adm" class="note"></div>
+<div id="pend" class="note"></div>
 <ul id="list"></ul>
 <div class="bar" id="bar"></div>
 <style>
@@ -88,7 +89,7 @@ header button{min-height:44px;font-size:14px}
 .msg{margin:0;font-weight:700;color:var(--outt)}
 .cart{list-style:none;margin:0;padding:0}
 .cart li{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
-.cart .n{flex:1;text-align:left;background:none;padding:0;font-weight:400;line-height:1.3}
+.cart .n{min-height:0;flex:1;text-align:left;background:none;padding:0;font-weight:400;line-height:1.3}
 .cart b{white-space:nowrap}.o{color:var(--outt)}.i{color:var(--int)}
 pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:18px;line-height:1.5;background:var(--soft);border-radius:12px;padding:12px 14px}
 .st{padding:9px 12px;border-radius:10px;font-weight:700;border:2px solid var(--line)}
@@ -112,8 +113,8 @@ const COL={차단기:['종류','용량','극수','제조사']}, COL0=['종류','
 const UNIT={전선:'m',접지선:'m',통신선:'m',임시선:'m',차단기:'EA',배관:'본'};
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem('nw_'+k))??d}catch{return d}}, keep=(k,v)=>{try{localStorage.setItem('nw_'+k,JSON.stringify(v))}catch{}};
 
-// S: 화면 상태. 폰에 남기는 것은 me(이름·코드), stock(마지막 목록), rep(보고 글과 아직 저장 중인 것), cart(담은 것)
-const S={d:'',f:['','','',''],q:'',sheet:null,me:read('me',null),stock:read('stock',[]),rep:read('rep',[]),cart:read('cart',[]),at:0,busy:false,net:''};
+// S: 화면 상태. 폰에 남기는 것은 me(이름·폰 비밀 번호표), stock(마지막 목록), rep(보고 글과 아직 저장 중인 것), cart(담은 것)
+const S={d:'',f:['','','',''],q:'',sheet:null,me:read('me',null),stock:read('stock',[]),rep:read('rep',[]),cart:read('cart',[]),at:0,busy:false,net:'',admin:false,pend:[]};
 const save=()=>{keep('rep',S.rep.slice(0,20));keep('cart',S.cart);keep('stock',S.stock)};
 const get=id=>S.stock.find(m=>m.id===id), nm=m=>[m.f[0],m.f[1],m.f[2]].filter(Boolean).join(' '), sub=m=>[m.d,m.f[3],m.x].filter(Boolean).join(' · ');
 const full=m=>[m.d,m.f[0],m.f[1],m.f[2],m.x,m.f[3]].filter(Boolean).join('-');
@@ -131,7 +132,7 @@ const waiting=()=>S.rep.filter(r=>r.st==='saving');
 // 구글 로그인 정보를 빼고(omit) 보내므로 폰에 구글 계정이 몇 개든 상관없다
 async function call(o){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),40000);
-  try{const r=await fetch(API,{method:'POST',credentials:'omit',keepalive:true,signal:c.signal,headers:{'Content-Type':'text/plain'},body:JSON.stringify({code:S.me.code,name:S.me.name,...o})});return await r.json()}
+  try{const r=await fetch(API,{method:'POST',credentials:'omit',keepalive:true,signal:c.signal,headers:{'Content-Type':'text/plain'},body:JSON.stringify({key:S.me.key,...o})});return await r.json()}
   finally{clearTimeout(t)}
 }
 async function refresh(){
@@ -139,12 +140,21 @@ async function refresh(){
   S.busy=true;bars();
   try{
     const r=await call({a:'list'});
+    if(r.ok){S.me.name=r.me.name;keep('me',S.me);S.admin=r.me.admin;S.pend=r.pend||[];if(S.sheet?.t==='wait')S.sheet=null}
     if(r.ok&&!waiting().length){S.stock=r.rows.map(v=>{v=v.map(x=>typeof x==='number'?x:String(x));return{id:v[0],d:v[1],f:[2,3,4,5].map(i=>String(v[i])),x:[v[6],v[7]].filter(Boolean).join(' '),u:String(v[8]),q:v[9]}});S.at=Date.now();S.net='';save()}
-    else if(r.error==='code')askLogin('회사 코드가 맞지 않습니다.');
+    else if(gate(r.error)){S.busy=false;bars();return}
     else if(!r.ok)S.net='목록을 받지 못했습니다';
   }catch{S.net='인터넷 연결을 확인해 주세요'}
-  S.busy=false;kinds();list();bars();if(['item','cart'].includes(S.sheet?.t))sheet();
+  S.busy=false;kinds();list();bars();if(!S.sheet||['item','cart'].includes(S.sheet.t))sheet();
 }
+// 명단에 없거나(join) 퇴사면(out) 폰에 남은 자료를 지우고 신청 화면으로, 승인 전이면(wait) 기다리는 화면으로
+function gate(e){
+  if(e==='wait'){if(S.sheet?.t!=='wait')open({t:'wait'});return true}
+  if(e!=='join'&&e!=='out')return false;
+  const name=S.me?.name||'';S.stock=[];S.cart=[];S.rep=[];S.me=null;S.admin=false;S.pend=[];try{localStorage.removeItem('nw_me')}catch{}
+  askJoin(e==='out'?'사용이 끝난 폰입니다. 계속 쓰려면 다시 신청해 주세요.':'',name);return true;
+}
+function newKey(){return [...crypto.getRandomValues(new Uint8Array(24))].map(b=>b.toString(16).padStart(2,'0')).join('')}
 const body=l=>l.item?{k:'in',n:l.n,item:l.item}:{k:l.k,id:l.id,n:l.n};
 const sending=new Set();
 async function push(r){ // 저장될 때까지 같은 id 로 다시 보낸다. 스크립트가 같은 id 는 한 번만 적는다
@@ -152,7 +162,7 @@ async function push(r){ // 저장될 때까지 같은 id 로 다시 보낸다. �
   for(let i=0;r.st==='saving';i++){
     let a;try{a=await call({a:'run',id:r.id,memo:r.memo||'',lines:r.lines.map(body)})}catch{a={error:'net'}}
     if(a.ok){done(r,a);break}
-    if(a.error==='code'){askLogin('회사 코드가 맞지 않습니다. 다시 넣으면 이어서 저장합니다.');break}
+    if(gate(a.error))break;
     if(['short','gone','number','input'].includes(a.error)){undo(r,a);break}
     r.slow=true;draw();await new Promise(z=>setTimeout(z,Math.min(20000,2000*(i+1))));
   }
@@ -207,6 +217,7 @@ function bars(){
   const w=waiting(), un=S.rep.filter(r=>r.st==='fail'||!r.shared), f=un.find(r=>r.st==='fail');
   $('net').textContent=w.length?(w.some(r=>r.slow)?'다시 보내는 중…':'저장 중…'):S.busy?'수량 확인 중…':S.net||'';
   const p=$('pend');p.style.display=un.length?'flex':'none';
+  $('adm').style.display=S.pend.length?'flex':'none';$('adm').innerHTML=S.pend.length?`<span>승인 대기 ${S.pend.length}명</span><button data-a="staff">보기</button>`:'';
   p.innerHTML=un.length?`<span>${f?'저장 안 된 것이 있습니다':`아직 보고 안 한 것 ${un.length}건`}</span><button data-a="rep" data-v="${(f||un[0]).id}">열기</button>`:'';
   $('bar').innerHTML=`<button data-a="new">새 자재 입고</button><button data-a="memo">메모</button>`+(S.cart.length?`<button class="blk" data-a="cart">담은 것 ${S.cart.length}</button>`:'');
 }
@@ -215,8 +226,10 @@ function sheet(){
   $('shade').className=s?'on':'';if(!s){box.innerHTML='';return}
   const head=(t,p='',x=true)=>`<div class="top"><div><h2>${t}</h2>${p?`<p>${p}</p>`:''}</div>${x?'<button data-a="close" data-k="x">닫기</button>':''}</div>`;
   let h='';
-  if(s.t==='login')h=head('처음 한 번만 넣습니다','다음부터는 바로 열립니다',false)+(s.msg?`<p class="msg" role="alert">${E(s.msg)}</p>`:'')
-    +`<div class="f"><label>이름<input id="ln" autocomplete="name" value="${E(s.name)}"></label><label>회사 코드<input id="lc" inputmode="numeric" autocomplete="off" value="${E(s.code)}"></label></div><div class="go one"><button class="blk" data-a="login" ${s.name.trim()&&s.code.trim()?'':'disabled'}>시작하기</button></div>`;
+  if(s.t==='join')h=head('사용 신청','처음 한 번만 합니다',false)+(s.msg?`<p class="msg" role="alert">${E(s.msg)}</p>`:'')
+    +`<div class="f"><label>이름 (실명)<input id="ln" autocomplete="name" maxlength="20" value="${E(s.name)}"></label><label>회사 코드<input id="lc" autocomplete="off" autocapitalize="off" value="${E(s.code)}"></label></div><div class="go one"><button class="blk" data-a="join" ${!s.busy&&s.name.trim()&&s.code.trim()?'':'disabled'}>${s.busy?'신청하는 중…':'신청'}</button></div>`;
+  if(s.t==='wait')h=head('승인을 기다리는 중입니다',`${E(S.me.name)} 이름으로 신청했습니다`,false)+`<p class="hint">관리자에게 "신청했습니다"라고 알려 주세요. 승인되면 이 화면이 저절로 바뀝니다.</p><div class="go one"><button class="blk" data-a="again">다시 확인</button></div>`;
+  if(s.t==='staff')h=head('승인 대기','우리 직원이 맞는지 확인하고 누르세요')+`<ul class="cart">${S.pend.map(p=>`<li><span class="n">${E(p.name)}<br><small>${E(p.t)} 신청</small></span><button data-a="no" data-v="${E(p.id)}" ${s.busy?'disabled':''}>거절</button><button class="blue" data-a="yes" data-v="${E(p.id)}" ${s.busy?'disabled':''}>승인</button></li>`).join('')||'<li>기다리는 사람이 없습니다.</li>'}</ul>`;
   if(s.t==='item'){
     const m=get(s.id);if(!m){S.sheet=null;return sheet()}
     const out=s.k==='out',can=m.q-held(m.id,s.e!=null?S.cart[s.e]:null),n=+s.n||0,bad=out&&n>can,ok=n>0&&!bad,k=out?'출고':'입고',more=S.cart.length-(s.e!=null?1:0),u=E(m.u);
@@ -256,9 +269,10 @@ function sheet(){
   box.innerHTML=h;
   if(foc)box.querySelector(`[data-k="${foc}"]`)?.focus({preventScroll:true});
 }
-const draw=()=>{kinds();list();bars();if(!['login','new','memo'].includes(S.sheet?.t))sheet();save()};
+const draw=()=>{kinds();list();bars();if(!['join','new','memo'].includes(S.sheet?.t))sheet();save()};
 const open=s=>{S.sheet=s;kinds();list();bars();sheet();save();$('sheet').scrollTop=0;if(s?.t==='memo')$('mm').focus()};
-const askLogin=msg=>open({t:'login',msg,name:S.me?.name||'',code:''});
+const askJoin=(msg,name='')=>open({t:'join',msg,name,code:''});
+async function admit(id,yes){S.sheet.busy=1;sheet();try{const r=await call({a:'admit',id,yes});if(r.ok)S.pend=r.pend}catch{S.net='인터넷 연결을 확인해 주세요'}open(S.pend.length?{t:'staff'}:null)}
 function put(){const s=S.sheet,c={id:s.id,k:s.k,n:+s.n};if(s.e!=null)S.cart[s.e]=c;else S.cart.push(c)}
 function putNew(){const v=S.sheet.v,t=k=>v[k].trim();S.cart.push({k:'in',n:+v.n,m:{d:v.d,f:[t('a'),t('b'),t('c'),t('m')],u:t('u')}})}
 const go=()=>S.cart.some(c=>c.id&&over(c))?open({t:'cart'}):run();
@@ -284,10 +298,16 @@ const A={
   talk:async v=>{const r=rep(v);if(!navigator.share)return A.copy(v);try{await navigator.share({text:r.text});r.shared=true;r.st==='fail'?draw():open(null)}catch(e){if(e.name!=='AbortError')A.copy(v)}},
   fix:v=>{const r=rep(v);S.rep=S.rep.filter(x=>x!==r);S.cart=[...r.lines.map(l=>l.item?{k:'in',n:l.n,m:l.m}:{k:l.k,id:l.id,n:l.n}),...S.cart];r.lines.length?open({t:'cart'}):open({t:'memo',v:r.memo})},
   drop:v=>{S.rep=S.rep.filter(x=>x.id!==v);open(null)},
-  login:()=>{const s=S.sheet;S.me={name:s.name.trim(),code:s.code.trim()};keep('me',S.me);open(null);waiting().forEach(push);refresh()},
+  join:async()=>{
+    const s=S.sheet,me={name:s.name.trim(),key:newKey()};s.busy=1;s.msg='';sheet();
+    let r;try{const q=await fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain'},body:JSON.stringify({a:'join',name:me.name,code:s.code.trim(),key:me.key})});r=await q.json()}catch{r={error:'net'}}
+    s.busy=0;if(r.ok){S.me=me;keep('me',me);open({t:'wait'});return refresh()}
+    s.msg=r.error==='code'?'회사 코드가 맞지 않습니다.':r.error==='full'?'신청이 너무 많이 밀려 있습니다. 관리자에게 알려 주세요.':'신청하지 못했습니다. 잠시 뒤 다시 눌러 주세요.';sheet();
+  },
+  staff:()=>open({t:'staff'}), yes:v=>admit(v,true), no:v=>admit(v,false),
   close:()=>open(null)
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset.v);else if(e.target===$('shade')&&!['new','memo','login'].includes(S.sheet?.t))A.close()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset.v);else if(e.target===$('shade')&&!['new','memo','join','wait'].includes(S.sheet?.t))A.close()});
 document.addEventListener('input',e=>{
   const t=e.target,s=S.sheet;
   if(t.id==='q'){S.q=t.value;list()}
@@ -301,14 +321,16 @@ document.addEventListener('change',e=>{
   if(t.dataset.n==='d'){S.sheet.v.d=t.value;S.sheet.v.u=UNIT[t.value]||'개';sheet()}
 });
 document.addEventListener('keydown',e=>{
-  if(!S.sheet||S.sheet.t==='login')return;if(e.key==='Escape')return A.close();
+  if(!S.sheet||['join','wait'].includes(S.sheet.t))return;if(e.key==='Escape')return A.close();
   if(S.sheet.t==='item'){if(/^\d$/.test(e.key))pad(e.key);if(e.key==='Backspace')pad('⌫')}
 });
 // 다른 앱에 갔다 돌아오거나 인터넷이 다시 되면 최신 수량을 받는다
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.me){waiting().forEach(push);if(Date.now()-S.at>10000)refresh()}});
 addEventListener('online',()=>{if(S.me){waiting().forEach(push);refresh()}});
+setInterval(()=>{if(S.sheet?.t==='wait'&&!document.hidden)refresh()},15000);
+if(S.me&&!S.me.key)S.me=null;
 draw();
-if(S.me){waiting().forEach(push);refresh()}else askLogin('');
+if(S.me){waiting().forEach(push);refresh()}else askJoin('');
 }
 </script>
 </body>
