@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>낭월창고</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* 바깥 글꼴·라이브러리를 쓰지 않는다: 이 파일 하나만 있으면 어디서든 열린다 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161514);--ink:light-dark(#141312,#f6f3ef);--sub:light-dark(#5d5853,#b5aea6);--line:light-dark(#d9d4ce,#3b3835);--soft:light-dark(#f2efeb,#24211f);--desk:light-dark(#e3ded8,#0c0b0b);--out:light-dark(#b5330f,#c9431c);--outt:light-dark(#b5330f,#ff9270);--in:light-dark(#125a9c,#1f6db3);--int:light-dark(#125a9c,#7fc0ff);--ok:light-dark(#1b6b3a,#7fd6a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--desk);color:var(--ink);font:17px/1.4 "Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif;overflow:hidden;word-break:keep-all}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:46px;padding:0 12px;background:var(--soft);font-weight:700;touch-action:manipulation}
+button:disabled{opacity:.42;cursor:default}
+:focus-visible{outline:3px solid var(--in);outline-offset:1px}
+.app{position:relative;height:100%;max-width:480px;margin:auto;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+.red{background:var(--out);color:#fff}.blue{background:var(--in);color:#fff}.blk{background:var(--ink);color:var(--bg)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23b5330f'/%3E%3Cpath d='M12 28 32 14l20 14v24H12z' fill='%23fff'/%3E%3Cpath d='M22 34h20v18H22z' fill='%23b5330f'/%3E%3C/svg%3E">
+<!-- 폰 홈 화면에 추가하면 앱처럼 열리게 하는 설정. 주소를 옮기면 start_url 과 scope 도 바꾼다 -->
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22:%22%EB%82%AD%EC%9B%94%EC%B0%BD%EA%B3%A0%22,%22short_name%22:%22%EB%82%AD%EC%9B%94%EC%B0%BD%EA%B3%A0%22,%22start_url%22:%22https://daulelec.github.io/%22,%22scope%22:%22https://daulelec.github.io/%22,%22display%22:%22standalone%22,%22background_color%22:%22%23ffffff%22,%22theme_color%22:%22%23ffffff%22,%22icons%22:%5B%7B%22src%22:%22data:image/svg%2Bxml,%253Csvg%2520xmlns=%27http://www.w3.org/2000/svg%27%2520viewBox=%270%25200%252064%252064%27%253E%253Cpath%2520fill=%27%2523b5330f%27%2520d=%27M0%25200h64v64H0z%27/%253E%253Cpath%2520d=%27M14%252028%252032%252016l18%252012v22H14z%27%2520fill=%27%2523fff%27/%253E%253Cpath%2520d=%27M23%252034h18v16H23z%27%2520fill=%27%2523b5330f%27/%253E%253C/svg%253E%22,%22sizes%22:%22any%22,%22type%22:%22image/svg%2Bxml%22%7D%5D%7D">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="낭월창고">
+</head>
+<body>
+<div class="app">
+<style>
+header{display:flex;align-items:center;gap:8px;padding:8px 12px 4px}
+h1{font-size:22px;margin:0;flex:1;line-height:1.15}
+h1 small{display:block;font-size:13px;font-weight:400;color:var(--sub)}
+#net{font-size:14px;color:var(--ok);font-weight:700;white-space:nowrap}
+header button{min-height:44px;font-size:14px}
+.find{padding:4px 12px 8px;display:grid;gap:6px;border-bottom:1px solid var(--line)}
+.find input{height:48px;width:100%;border:2px solid var(--ink);border-radius:10px;background:var(--bg);padding:0 12px;font-size:18px}
+.kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.kinds button{min-height:44px;padding:0 2px;font-size:16px}
+.kinds button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.kinds.many{display:flex;overflow-x:auto;padding-bottom:2px}.kinds.many button{flex:none;padding:0 13px}
+.mid{display:inline-flex!important;width:auto!important;border:0!important;background:var(--soft)!important;border-radius:10px!important;font-weight:700!important}
+.subs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.subs select{height:44px;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 2px 0 6px;font-size:16px;text-overflow:ellipsis}
+.subs select.on{border:2px solid var(--ink);font-weight:700}
+</style>
+<header>
+  <h1>낭월창고<small>시험용 · 가짜 자료</small></h1>
+  <span id="net" role="status"></span>
+</header>
+<div class="find">
+  <input id="q" type="search" placeholder="찾기 (예: fcv 4sq 가온)" autocomplete="off" aria-label="자재 찾기">
+  <div class="kinds" id="kinds"></div>
+  <div class="subs" id="subs"></div>
+</div>
+<style>
+#pend{display:none;margin:8px 12px 0;padding:6px 6px 6px 12px;border-radius:10px;border:2px solid var(--out);align-items:center;gap:8px;font-weight:700}
+#pend span{flex:1}
+#list{flex:1;overflow-y:auto;list-style:none;margin:0;padding:0}
+#list button{display:flex;width:100%;align-items:center;gap:10px;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:9px 12px;font-weight:400}
+#list b{display:block;font-size:19px;line-height:1.25}
+#list span{flex:1}#list small{font-size:15px;color:var(--sub)}
+#list em{font-style:normal;font-weight:700;font-size:21px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#list .none{padding:36px 20px;text-align:center;color:var(--sub)}
+.bar{display:flex;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}
+.bar button{flex:1;min-height:52px}
+</style>
+<div id="pend"></div>
+<ul id="list"></ul>
+<div class="bar" id="bar"></div>
+<style>
+#shade{position:absolute;inset:0;background:rgb(0 0 0/.5);display:none;align-items:flex-end}
+#shade.on{display:flex}
+#sheet{width:100%;max-height:96%;overflow-y:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:14px 14px 16px;display:grid;gap:10px}
+#sheet h2{margin:0;font-size:22px;line-height:1.25}
+.top{display:flex;gap:8px;align-items:flex-start}.top>div{flex:1}
+.top p{margin:2px 0 0;color:var(--sub);font-size:15px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{font-size:19px}
+.num{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-bottom:3px solid var(--ink);padding:0 4px}
+.num b{font-size:40px;line-height:1.2;font-variant-numeric:tabular-nums}
+.num span{color:var(--sub);font-size:16px}
+.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pad button{min-height:52px;font-size:24px}.pad .w{font-size:17px}
+.go{display:grid;grid-template-columns:1fr 1.7fr;gap:8px}.go.one{grid-template-columns:1fr}
+.go button{min-height:58px;font-size:19px;line-height:1.2}
+.msg{margin:0;font-weight:700;color:var(--outt)}
+.cart{list-style:none;margin:0;padding:0}
+.cart li{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.cart .n{flex:1;text-align:left;background:none;padding:0;font-weight:400;line-height:1.3}
+.cart b{white-space:nowrap}.o{color:var(--outt)}.i{color:var(--int)}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:18px;line-height:1.5;background:var(--soft);border-radius:12px;padding:12px 14px}
+.st{padding:9px 12px;border-radius:10px;font-weight:700;border:2px solid var(--line)}
+.st.saved{border-color:var(--ok);color:var(--ok)}.st.fail{background:var(--out);border-color:var(--out);color:#fff}
+.talk{background:#fee500;color:#191600}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f label,.opt{display:grid;gap:3px;font-size:15px;color:var(--sub)}
+.f input,.f select,textarea,.opt select{width:100%;min-height:48px;border:1px solid var(--sub);border-radius:9px;background:var(--bg);color:var(--ink);padding:0 10px;font-size:18px}
+textarea{padding:10px;height:150px;resize:vertical}
+.hint{margin:0;color:var(--sub);font-size:15px}
+</style>
+<div id="shade"><div id="sheet" role="dialog" aria-modal="true"></div></div>
+</div>
+<script>
+// ===== 바꿀 곳은 이 한 줄뿐: 구글 스크립트를 새로 배포해 주소가 바뀌면 여기에 넣는다 =====
+const API='https://script.google.com/macros/s/AKfycbyHdgh4g40YoB-jlzsO8arql7FOb2E5dVoLxPLwhCVePIUOmaC0MIzcY82JjTij51I79w/exec';
+{
+const $=i=>document.getElementById(i), E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const KIND=['전선','접지선','통신선','임시선','차단기','배관','등기구','잡자재','기타'];
+const COL={차단기:['종류','용량','극수','제조사']}, COL0=['종류','규격','심수','제조사'];
+const UNIT={전선:'m',접지선:'m',통신선:'m',임시선:'m',차단기:'EA',배관:'본'};
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem('nw_'+k))??d}catch{return d}}, keep=(k,v)=>{try{localStorage.setItem('nw_'+k,JSON.stringify(v))}catch{}};
+
+// S: 화면 상태. 폰에 남기는 것은 me(이름·코드), stock(마지막 목록), rep(보고 글과 아직 저장 중인 것), cart(담은 것)
+const S={d:'',f:['','','',''],q:'',sheet:null,me:read('me',null),stock:read('stock',[]),rep:read('rep',[]),cart:read('cart',[]),at:0,busy:false,net:''};
+const save=()=>{keep('rep',S.rep.slice(0,20));keep('cart',S.cart);keep('stock',S.stock)};
+const get=id=>S.stock.find(m=>m.id===id), nm=m=>[m.f[0],m.f[1],m.f[2]].filter(Boolean).join(' '), sub=m=>[m.d,m.f[3],m.x].filter(Boolean).join(' · ');
+const full=m=>[m.d,m.f[0],m.f[1],m.f[2],m.x,m.f[3]].filter(Boolean).join('-');
+const N=n=>Number(n).toLocaleString('ko-KR'), cols=d=>COL[d]||COL0, uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+const held=(id,skip)=>S.cart.reduce((t,c)=>t+(c!==skip&&c.id===id&&c.k==='out'?c.n:0),0);
+const over=c=>c.k==='out'&&held(c.id)>(get(c.id)?.q??0);
+const pass=(m,upto)=>(!S.d||m.d===S.d)&&S.f.every((v,i)=>i>=upto||!v||m.f[i]===v);
+const byNum=(a,b)=>a.localeCompare(b,'ko',{numeric:true});
+const opts=i=>[...new Set(S.stock.filter(m=>m.q>0&&pass(m,i)).map(m=>m.f[i]).filter(Boolean))].sort(byNum);
+const flat=s=>s.toLowerCase().replace(/[-\s.]/g,'');
+const kindsAll=()=>[...KIND.filter(k=>S.stock.some(m=>m.d===k)),...new Set(S.stock.map(m=>m.d).filter(d=>!KIND.includes(d)))];
+const waiting=()=>S.rep.filter(r=>r.st==='saving');
+
+// ----- 스크립트와 주고받기 -----
+// 구글 로그인 정보를 빼고(omit) 보내므로 폰에 구글 계정이 몇 개든 상관없다
+async function call(o){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),40000);
+  try{const r=await fetch(API,{method:'POST',credentials:'omit',keepalive:true,signal:c.signal,headers:{'Content-Type':'text/plain'},body:JSON.stringify({code:S.me.code,name:S.me.name,...o})});return await r.json()}
+  finally{clearTimeout(t)}
+}
+async function refresh(){
+  if(!S.me||S.busy||waiting().length)return;
+  S.busy=true;bars();
+  try{
+    const r=await call({a:'list'});
+    if(r.ok&&!waiting().length){S.stock=r.rows.map(v=>{v=v.map(x=>typeof x==='number'?x:String(x));return{id:v[0],d:v[1],f:[2,3,4,5].map(i=>String(v[i])),x:[v[6],v[7]].filter(Boolean).join(' '),u:String(v[8]),q:v[9]}});S.at=Date.now();S.net='';save()}
+    else if(r.error==='code')askLogin('회사 코드가 맞지 않습니다.');
+    else if(!r.ok)S.net='목록을 받지 못했습니다';
+  }catch{S.net='인터넷 연결을 확인해 주세요'}
+  S.busy=false;kinds();list();bars();if(['item','cart'].includes(S.sheet?.t))sheet();
+}
+const body=l=>l.item?{k:'in',n:l.n,item:l.item}:{k:l.k,id:l.id,n:l.n};
+const sending=new Set();
+async function push(r){ // 저장될 때까지 같은 id 로 다시 보낸다. 스크립트가 같은 id 는 한 번만 적는다
+  if(sending.has(r.id))return;sending.add(r.id);
+  for(let i=0;r.st==='saving';i++){
+    let a;try{a=await call({a:'run',id:r.id,memo:r.memo||'',lines:r.lines.map(body)})}catch{a={error:'net'}}
+    if(a.ok){done(r,a);break}
+    if(a.error==='code'){askLogin('회사 코드가 맞지 않습니다. 다시 넣으면 이어서 저장합니다.');break}
+    if(['short','gone','number','input'].includes(a.error)){undo(r,a);break}
+    r.slow=true;draw();await new Promise(z=>setTimeout(z,Math.min(20000,2000*(i+1))));
+  }
+  sending.delete(r.id);
+}
+function done(r,a){
+  r.st='saved';r.slow=false;
+  a.lines.forEach((l,i)=>{const o=r.lines[i];if(!o)return;const m=get(o.id);if(m&&o.item)m.id=l.id;o.id=l.id;o.before=l.before;o.after=l.after;const s=get(l.id);if(s)s.q=l.after});
+  if(!r.shared)r.text=write(r);
+  draw();refresh();
+}
+function undo(r,a){
+  for(const l of r.lines){const m=get(l.id);if(m)m.q+=l.k==='out'?l.n:-l.n}
+  S.stock=S.stock.filter(m=>!r.lines.some(l=>l.item&&l.id===m.id));
+  (a.short||[]).forEach(s=>{const m=get(s.id);if(m)m.q=s.left});
+  const b=a.short?.[0],m=get(b?.id||a.id);r.st='fail';
+  r.why=b&&m?`그사이 다른 사람이 가져갔습니다. ${nm(m)}의 남은 양은 ${N(b.left)}${m.u}입니다.`:a.error==='gone'?`${m?nm(m):'자재'}이(가) 장부에서 없어졌습니다. 관리자에게 알려 주세요.`:a.error==='number'?`장부의 ${m?nm(m):'자재'} 수량이 숫자가 아닙니다. 관리자에게 알려 주세요.`:'저장할 수 없는 내용입니다. 다시 담아 주세요.';
+  draw();refresh();
+}
+
+// ----- 보고 글 -----
+function write(r){
+  const of=k=>r.lines.filter(l=>l.k===k).map(l=>k==='out'?`${l.name}-${N(l.before)}${l.u} 중 ${N(l.n)}${l.u}, 잔여 ${N(l.after)}${l.u}`:`${l.name} ${N(l.n)}${l.u} 입고, 잔여 ${N(l.after)}${l.u}${l.item?' (새 자재)':''}`);
+  const B=(t,l)=>l.length?[[t,r.who,r.when,...l].join('\n')]:[];
+  return [...B('자재출고',of('out')),...B('자재입고',of('in')),...B('메모',r.memo?[r.memo]:[])].join('\n\n');
+}
+function when(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
+function send(r){r={id:uid(),st:'saving',shared:false,who:S.me.name,when:when(),memo:'',lines:[],...r};r.text=write(r);S.rep.unshift(r);S.sheet={t:'rep',id:r.id};draw();$('sheet').scrollTop=0;push(S.rep[0])}
+function run(){
+  const lines=S.cart.map(c=>{
+    let m=c.id?get(c.id):null;
+    if(!m){m={id:'new'+uid(),d:c.m.d,f:c.m.f,x:'',u:c.m.u,q:0};S.stock.push(m)}
+    const before=m.q;m.q+=c.k==='out'?-c.n:c.n;
+    return{k:c.k,id:m.id,n:c.n,u:m.u,name:full(m),before,after:m.q,...(c.id?{}:{m:c.m,item:{d:c.m.d,a:c.m.f[0],b:c.m.f[1],c:c.m.f[2],m:c.m.f[3],u:c.m.u}})};
+  });
+  S.cart=[];send({lines});
+}
+
+// ----- 화면 -----
+function kinds(){
+  const k=['',...kindsAll()];$('kinds').className='kinds'+(k.length>8?' many':'');
+  $('kinds').innerHTML=k.map(v=>`<button data-a="kind" data-v="${E(v)}" aria-pressed="${S.d===v}">${E(v)||'전체'}</button>`).join('');
+  $('subs').innerHTML=cols(S.d).map((t,i)=>{const o=opts(i);return `<select data-f="${i}" id="f${i}" aria-label="${t}" class="${S.f[i]?'on':''}" ${o.length?'':'disabled'}><option value="">${t}</option>${o.map(v=>`<option ${v===S.f[i]?'selected':''}>${E(v)}</option>`).join('')}</select>`}).join('');
+}
+function list(){
+  const w=S.q.trim().split(/\s+/).map(flat).filter(Boolean), r=S.stock.filter(m=>m.q>0&&pass(m,4)&&w.every(x=>flat(full(m)).includes(x))), top=r.slice(0,150);
+  $('list').innerHTML=top.map(m=>`<li><button data-a="item" data-v="${E(m.id)}"><span><b>${E(nm(m))}</b><small>${E(sub(m))}${held(m.id)?` · <strong class="o">${N(held(m.id))}${E(m.u)} 담음</strong>`:''}</small></span><em>${N(m.q)}${E(m.u)}</em></button></li>`).join('')
+   +(r.length>150?`<li class="none">자재가 ${N(r.length)}개입니다. 위에서 골라 좁혀 주세요.</li>`:'')
+   ||(S.stock.length?`<li class="none">맞는 자재가 없습니다.<br><br><button data-a="clear" class="mid">조건 모두 지우기</button></li>`:`<li class="none">${S.net?E(S.net)+'<br><br><button data-a="again" class="mid">다시 받기</button>':'자재 목록을 받는 중…'}</li>`);
+}
+function bars(){
+  const w=waiting(), un=S.rep.filter(r=>r.st==='fail'||!r.shared), f=un.find(r=>r.st==='fail');
+  $('net').textContent=w.length?(w.some(r=>r.slow)?'다시 보내는 중…':'저장 중…'):S.busy?'수량 확인 중…':S.net||'';
+  const p=$('pend');p.style.display=un.length?'flex':'none';
+  p.innerHTML=un.length?`<span>${f?'저장 안 된 것이 있습니다':`아직 보고 안 한 것 ${un.length}건`}</span><button data-a="rep" data-v="${(f||un[0]).id}">열기</button>`:'';
+  $('bar').innerHTML=`<button data-a="new">새 자재 입고</button><button data-a="memo">메모</button>`+(S.cart.length?`<button class="blk" data-a="cart">담은 것 ${S.cart.length}</button>`:'');
+}
+function sheet(){
+  const s=S.sheet,box=$('sheet'),foc=document.activeElement?.dataset?.k;
+  $('shade').className=s?'on':'';if(!s){box.innerHTML='';return}
+  const head=(t,p='',x=true)=>`<div class="top"><div><h2>${t}</h2>${p?`<p>${p}</p>`:''}</div>${x?'<button data-a="close" data-k="x">닫기</button>':''}</div>`;
+  let h='';
+  if(s.t==='login')h=head('처음 한 번만 넣습니다','다음부터는 바로 열립니다',false)+(s.msg?`<p class="msg" role="alert">${E(s.msg)}</p>`:'')
+    +`<div class="f"><label>이름<input id="ln" autocomplete="name" value="${E(s.name)}"></label><label>회사 코드<input id="lc" inputmode="numeric" autocomplete="off" value="${E(s.code)}"></label></div><div class="go one"><button class="blk" data-a="login" ${s.name.trim()&&s.code.trim()?'':'disabled'}>시작하기</button></div>`;
+  if(s.t==='item'){
+    const m=get(s.id);if(!m){S.sheet=null;return sheet()}
+    const out=s.k==='out',can=m.q-held(m.id,s.e!=null?S.cart[s.e]:null),n=+s.n||0,bad=out&&n>can,ok=n>0&&!bad,k=out?'출고':'입고',more=S.cart.length-(s.e!=null?1:0),u=E(m.u);
+    h=head(E(nm(m)),E(sub(m)))
+    +`<div class="seg"><button data-a="k" data-v="out" data-k="o" aria-pressed="${out}" class="${out?'red':''}">출고</button><button data-a="k" data-v="in" data-k="i" aria-pressed="${!out}" class="${out?'':'blue'}">입고</button></div>
+    <div class="num"><span>${out?`남은 양 ${N(can)}${u}`:`지금 ${N(m.q)}${u}`}</span><b>${s.n?N(s.n):'0'}${u}</b></div>
+    ${bad?`<p class="msg" role="alert">남은 양은 ${N(can)}${u}입니다.</p>`:''}
+    <div class="pad">${['1','2','3','⌫','4','5','6','지움','7','8','9',out?'전량':'','00','0'].map(v=>v?`<button data-a="pad" data-v="${v}" data-k="p${v}" class="${/\d|⌫/.test(v)?'':'w'}" ${v==='전량'?'style="grid-row:3/5;grid-column:4"':v==='0'?'style="grid-column:span 2"':''} aria-label="${v==='⌫'?'한 글자 지우기':v}">${v}</button>`:'<i></i>').join('')}</div>
+    <div class="go"><button data-a="add" ${ok?'':'disabled'}>${s.e!=null?'고치기':'담고<br>더 고르기'}</button><button data-a="run" class="${out?'red':'blue'}" ${ok?'':'disabled'}>${more?`${more+1}건 한꺼번에 실행`:`${n?N(n)+u+' ':''}${k}`}</button></div>`;
+  }
+  if(s.t==='cart'){
+    S.cart=S.cart.filter(c=>!c.id||get(c.id));const bad=S.cart.some(c=>c.id&&over(c));
+    h=head('담은 것',`${S.cart.length}건 · 누르면 수량을 고칩니다`)
+    +`<ul class="cart">${S.cart.map((c,i)=>{const m=c.id?get(c.id):{...c.m,x:''};return `<li><button class="n" ${c.id?`data-a="edit" data-v="${i}"`:'disabled style="opacity:1"'}>${E(nm(m))}<br><small>${E(sub(m))}</small></button><b class="${c.k==='out'?'o':'i'}">${c.k==='out'?'출고':'입고'} ${N(c.n)}${E(m.u)}</b><button data-a="del" data-v="${i}">빼기</button></li>`}).join('')}</ul>
+    ${bad?'<p class="msg" role="alert">남은 양보다 많이 담은 자재가 있습니다. 수량을 고쳐 주세요.</p>':''}
+    <div class="go"><button data-a="close">더 고르기</button><button class="blk" data-a="runcart" ${bad||!S.cart.length?'disabled':''}>${S.cart.length}건 실행</button></div>`;
+  }
+  if(s.t==='new'){
+    const v=s.v,c=cols(v.d),ok=v.a.trim()&&+v.n>0&&v.u.trim(),ks=[...new Set([...kindsAll(),...KIND])];
+    const dl=i=>`<datalist id="dl${i}">${[...new Set(S.stock.filter(m=>m.d===v.d).map(m=>m.f[i]).filter(Boolean))].sort(byNum).map(x=>`<option value="${E(x)}">`).join('')}</datalist>`;
+    h=head('새 자재 입고','목록에 있는 자재는 목록에서 골라 [입고]를 누르세요')
+    +`<div class="f"><label>대분류<select data-n="d" id="nd">${ks.map(k=>`<option ${k===v.d?'selected':''}>${E(k)}</option>`).join('')}</select></label>
+    ${['a','b','c','m'].map((k,i)=>`<label>${c[i]}${i?'':' (꼭)'}<input data-n="${k}" id="n${k}" list="dl${i}" autocomplete="off" maxlength="40" value="${E(v[k])}">${dl(i)}</label>`).join('')}
+    <label>단위<input data-n="u" id="nu" maxlength="10" value="${E(v.u)}"></label><label>수량 (꼭)<input data-n="n" id="nn" inputmode="numeric" value="${E(v.n)}"></label></div>
+    <div class="go"><button data-a="addnew" ${ok?'':'disabled'}>담고<br>더 고르기</button><button class="blue" data-a="runnew" ${ok?'':'disabled'}>${S.cart.length?`${S.cart.length+1}건 한꺼번에 실행`:'입고'}</button></div>`;
+  }
+  if(s.t==='memo')h=head('메모','단톡방에 알릴 말을 적습니다')+`<textarea id="mm" maxlength="1000" aria-label="메모 내용">${E(s.v)}</textarea><div class="go one"><button class="blk" data-a="runmemo" ${s.v.trim()?'':'disabled'}>저장하고 보고 글 보기</button></div>`;
+  if(s.t==='rep'){
+    const r=S.rep.find(x=>x.id===s.id);if(!r){S.sheet=null;return sheet()}
+    const f=r.st==='fail';
+    h=head(f?'저장하지 못했습니다':'단톡방에 보고하세요')
+    +`<div class="st ${r.st}" role="status">${f?E(r.why):r.st==='saving'?(r.slow?'인터넷이 약해 다시 보내는 중…':'시트에 저장 중…'):'시트에 저장됨'}</div>
+    ${f&&r.shared?'<p class="msg">이미 카톡으로 보냈다면 고친 뒤 다시 보고해 주세요.</p>':''}
+    <pre id="txt">${E(r.text)}</pre>
+    ${f?`<div class="go"><button data-a="drop" data-v="${r.id}">버리기</button><button class="red" data-a="fix" data-v="${r.id}">고쳐서 다시</button></div>`:`<div class="go"><button data-a="copy" data-v="${r.id}">${s.c?'복사했습니다':'글 복사'}</button><button class="talk" data-a="talk" data-v="${r.id}">카톡으로 공유</button></div>`}`;
+  }
+  box.innerHTML=h;
+  if(foc)box.querySelector(`[data-k="${foc}"]`)?.focus({preventScroll:true});
+}
+const draw=()=>{kinds();list();bars();if(!['login','new','memo'].includes(S.sheet?.t))sheet();save()};
+const open=s=>{S.sheet=s;kinds();list();bars();sheet();save();$('sheet').scrollTop=0;if(s?.t==='memo')$('mm').focus()};
+const askLogin=msg=>open({t:'login',msg,name:S.me?.name||'',code:''});
+function put(){const s=S.sheet,c={id:s.id,k:s.k,n:+s.n};if(s.e!=null)S.cart[s.e]=c;else S.cart.push(c)}
+function putNew(){const v=S.sheet.v,t=k=>v[k].trim();S.cart.push({k:'in',n:+v.n,m:{d:v.d,f:[t('a'),t('b'),t('c'),t('m')],u:t('u')}})}
+const go=()=>S.cart.some(c=>c.id&&over(c))?open({t:'cart'}):run();
+function pad(v){
+  const s=S.sheet,m=get(s.id);if(!m)return;
+  if(v==='⌫')s.n=s.n.slice(0,-1);else if(v==='지움')s.n='';
+  else if(v==='전량')s.n=String(Math.max(0,m.q-held(m.id,s.e!=null?S.cart[s.e]:null)));
+  else if((s.n+v).length<6)s.n=String(+(s.n+v)||'');
+  sheet();
+}
+const rep=v=>S.rep.find(x=>x.id===v);
+const A={
+  kind:v=>{S.d=v;S.f=['','','',''];kinds();list();$('list').scrollTop=0},
+  clear:()=>{S.d='';S.f=['','','',''];S.q=$('q').value='';kinds();list()}, again:()=>{S.net='';list();refresh()},
+  item:v=>{open({t:'item',id:v,k:'out',n:''});if(Date.now()-S.at>10000)refresh()}, k:v=>{S.sheet.k=v;sheet()}, pad,
+  add:()=>{const e=S.sheet.e!=null;put();open(e?{t:'cart'}:null)}, run:()=>{put();go()}, runcart:go,
+  cart:()=>open({t:'cart'}), edit:v=>{const c=S.cart[v];open({t:'item',id:c.id,k:c.k,n:String(c.n),e:+v})},
+  del:v=>{S.cart.splice(+v,1);open(S.cart.length?{t:'cart'}:null)},
+  new:()=>{const d=S.d||'전선';open({t:'new',v:{d,u:UNIT[d]||'개',a:'',b:'',c:'',m:'',n:''}})}, addnew:()=>{putNew();open(null)}, runnew:()=>{putNew();go()},
+  memo:()=>open({t:'memo',v:''}), runmemo:()=>send({memo:S.sheet.v.trim()}),
+  rep:v=>open({t:'rep',id:v}),
+  copy:async v=>{const r=rep(v);try{await navigator.clipboard.writeText(r.text)}catch{getSelection().selectAllChildren($('txt'));document.execCommand('copy')}r.shared=true;if(S.sheet?.t==='rep')S.sheet.c=1;draw()},
+  talk:async v=>{const r=rep(v);if(!navigator.share)return A.copy(v);try{await navigator.share({text:r.text});r.shared=true;r.st==='fail'?draw():open(null)}catch(e){if(e.name!=='AbortError')A.copy(v)}},
+  fix:v=>{const r=rep(v);S.rep=S.rep.filter(x=>x!==r);S.cart=[...r.lines.map(l=>l.item?{k:'in',n:l.n,m:l.m}:{k:l.k,id:l.id,n:l.n}),...S.cart];r.lines.length?open({t:'cart'}):open({t:'memo',v:r.memo})},
+  drop:v=>{S.rep=S.rep.filter(x=>x.id!==v);open(null)},
+  login:()=>{const s=S.sheet;S.me={name:s.name.trim(),code:s.code.trim()};keep('me',S.me);open(null);waiting().forEach(push);refresh()},
+  close:()=>open(null)
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset.v);else if(e.target===$('shade')&&!['new','memo','login'].includes(S.sheet?.t))A.close()});
+document.addEventListener('input',e=>{
+  const t=e.target,s=S.sheet;
+  if(t.id==='q'){S.q=t.value;list()}
+  if(t.id==='mm'){s.v=t.value;$('sheet').querySelector('.blk').disabled=!t.value.trim()}
+  if(t.id==='ln'||t.id==='lc'){s[t.id==='ln'?'name':'code']=t.value;$('sheet').querySelector('.blk').disabled=!(s.name.trim()&&s.code.trim())}
+  if(t.dataset.n&&t.dataset.n!=='d'){if(t.dataset.n==='n')t.value=t.value.replace(/\D/g,'').slice(0,5);s.v[t.dataset.n]=t.value;const ok=s.v.a.trim()&&+s.v.n>0&&s.v.u.trim();$('sheet').querySelectorAll('.go button').forEach(b=>b.disabled=!ok)}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.f){const i=+t.dataset.f;S.f=S.f.map((v,j)=>j<i?v:j===i?t.value:'');kinds();list();$('list').scrollTop=0}
+  if(t.dataset.n==='d'){S.sheet.v.d=t.value;S.sheet.v.u=UNIT[t.value]||'개';sheet()}
+});
+document.addEventListener('keydown',e=>{
+  if(!S.sheet||S.sheet.t==='login')return;if(e.key==='Escape')return A.close();
+  if(S.sheet.t==='item'){if(/^\d$/.test(e.key))pad(e.key);if(e.key==='Backspace')pad('⌫')}
+});
+// 다른 앱에 갔다 돌아오거나 인터넷이 다시 되면 최신 수량을 받는다
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.me){waiting().forEach(push);if(Date.now()-S.at>10000)refresh()}});
+addEventListener('online',()=>{if(S.me){waiting().forEach(push);refresh()}});
+draw();
+if(S.me){waiting().forEach(push);refresh()}else askLogin('');
+}
+</script>
+</body>
+</html>
