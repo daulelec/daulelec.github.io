@@ -192,7 +192,7 @@ function undo(r,a){
 
 // ----- 보고 글 -----
 function write(r){
-  const of=k=>r.lines.filter(l=>l.k===k).map(l=>k==='out'?`${l.name}-${N(l.before)}${l.u} 중 ${N(l.n)}${l.u}, 잔여 ${N(l.after)}${l.u}`:`${l.name} ${N(l.n)}${l.u} 입고, 잔여 ${N(l.after)}${l.u}${l.item?' (새 자재)':''}`);
+  const of=k=>r.lines.filter(l=>l.k===k).map(l=>k==='out'?`${l.name}-${N(l.before)}${l.u} 중 ${N(l.n)}${l.u}, 잔여 ${N(l.after)}${l.u}`:`${l.name} ${N(l.n)}${l.u} 입고, 잔여 ${N(l.after)}${l.u}${l.item&&!l.before?' (새 자재)':''}`);
   const B=(t,l)=>l.length?[[t,r.who,r.when,...l].join('\n')]:[];
   return [...B('자재출고',of('out')),...B('자재입고',of('in')),...B('메모',r.memo?[r.memo]:[])].join('\n\n');
 }
