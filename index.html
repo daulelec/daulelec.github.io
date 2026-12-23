@@ -42,7 +42,7 @@ header button{min-height:44px;font-size:14px}
 .kinds.many{display:flex;overflow-x:auto;padding-bottom:2px}.kinds.many button{flex:none;padding:0 13px}
 .mid{display:inline-flex!important;width:auto!important;border:0!important;background:var(--soft)!important;border-radius:10px!important;font-weight:700!important}
 .alt{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px}.alt .mid{align-items:center;justify-content:center;white-space:nowrap;min-height:44px;padding:0 14px}
-.subs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.subs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
 .subs select{height:44px;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 2px 0 6px;font-size:16px;text-overflow:ellipsis}
 .subs select.on{border:2px solid var(--ink);font-weight:700}
 </style>
@@ -209,7 +209,8 @@ function run(){
 function kinds(){
   const k=['',...kindsAll()];$('kinds').className='kinds'+(k.length>8?' many':'');
   $('kinds').innerHTML=k.map(v=>`<button data-a="kind" data-v="${E(v)}" aria-pressed="${S.d===v}">${E(v)||'전체'}</button>`).join('');
-  $('subs').innerHTML=cols(S.d).map((t,i)=>{const o=opts(i);return `<select data-f="${i}" id="f${i}" aria-label="${t}" class="${S.f[i]?'on':''}" ${o.length?'':'disabled'}><option value="">${t}</option>${o.map(v=>`<option ${v===S.f[i]?'selected':''}>${E(v)}</option>`).join('')}</select>`}).join('');
+  $('subs').style.display=S.d?'':'none'; // 대분류를 고른 뒤에만, 값이 있는 칸만 보인다
+  $('subs').innerHTML=!S.d?'':cols(S.d).map((t,i)=>{if(!S.stock.some(m=>m.d===S.d&&m.f[i]))return '';const o=opts(i);return `<select data-f="${i}" id="f${i}" aria-label="${t}" class="${S.f[i]?'on':''}" ${o.length?'':'disabled'}><option value="">${t}</option>${o.map(v=>`<option ${v===S.f[i]?'selected':''}>${E(v)}</option>`).join('')}</select>`}).join('');
 }
 function list(){
   const w=S.q.trim().split(/\s+/).map(flat).filter(Boolean), all=S.stock.filter(m=>pass(m,4)&&w.every(x=>flat(full(m)).includes(x))), r=all.filter(live), z=all.filter(m=>!(m.q>0)).length, top=r.slice(0,150);
@@ -247,7 +248,7 @@ function sheet(){
   }
   if(s.t==='cart'){
     S.cart=S.cart.filter(c=>!c.id||get(c.id));const bad=S.cart.some(c=>c.id&&over(c));
-    h=head('담은 것',`${S.cart.length}건 · 누르면 수량을 고칩니다`)
+    h=head('담은 것',`${S.cart.length}건 · 누르면 수량을 고칩니다`,false)
     +`<ul class="cart">${S.cart.map((c,i)=>{const m=c.id?get(c.id):{...c.m,x:''};return `<li><button class="n" ${c.id?`data-a="edit" data-v="${i}"`:'disabled style="opacity:1"'}>${E(nm(m))}<br><small>${E(sub(m))}</small></button><b class="${c.k==='out'?'o':'i'}">${c.k==='out'?'출고':'입고'} ${N(c.n)}${E(m.u)}</b><button data-a="del" data-v="${i}">빼기</button></li>`}).join('')}</ul>
     ${bad?'<p class="msg" role="alert">남은 양보다 많이 담은 자재가 있습니다. 수량을 고쳐 주세요.</p>':''}
     <div class="go"><button data-a="close">더 고르기</button><button class="blk" data-a="runcart" ${bad||!S.cart.length?'disabled':''}>${S.cart.length}건 실행</button></div>`;
@@ -255,10 +256,11 @@ function sheet(){
   if(s.t==='new'){
     const v=s.v,c=cols(v.d),ok=clean(v.a)&&+v.n>0&&clean(v.u),ks=[...new Set([...kindsAll(),...KIND])];
     const dl=i=>`<datalist id="dl${i}">${[...new Set(S.stock.filter(m=>m.d===v.d).map(m=>m.f[i]).filter(Boolean))].sort(byNum).map(x=>`<option value="${E(x)}">`).join('')}</datalist>`;
+    const fld=(k,i)=>`<label>${c[i]}${i?'':' (꼭)'}<input data-n="${k}" id="n${k}" list="dl${i}" autocomplete="off" maxlength="40" value="${E(v[k])}">${dl(i)}</label>`;
     h=head('새 자재 입고','목록에 있는 자재는 목록에서 골라 [입고]를 누르세요')
     +`<div class="f"><label>대분류<select data-n="d" id="nd">${ks.map(k=>`<option ${k===v.d?'selected':''}>${E(k)}</option>`).join('')}</select></label>
-    ${['a','b','c','m'].map((k,i)=>`<label>${c[i]}${i?'':' (꼭)'}<input data-n="${k}" id="n${k}" list="dl${i}" autocomplete="off" maxlength="40" value="${E(v[k])}">${dl(i)}</label>`).join('')}
-    <label>단위<input data-n="u" id="nu" maxlength="10" value="${E(v.u)}"></label><label>수량 (꼭)<input data-n="n" id="nn" inputmode="numeric" value="${E(v.n)}"></label></div>
+    ${['a','b','c'].map((k,i)=>fld(k,i)).join('')}
+    <label>수량 (꼭)<input data-n="n" id="nn" inputmode="numeric" value="${E(v.n)}"></label><label>단위<input data-n="u" id="nu" maxlength="10" value="${E(v.u)}"></label>${fld('m',3)}</div>
     <div class="go"><button data-a="addnew" ${ok?'':'disabled'}>담기</button><button class="blue" data-a="runnew" ${ok?'':'disabled'}>${S.cart.length?`${S.cart.length+1}건 한꺼번에 실행`:'입고'}</button></div>`;
   }
   if(s.t==='memo')h=head('메모','단톡방에 알릴 말을 적습니다')+`<textarea id="mm" maxlength="1000" aria-label="메모 내용">${E(s.v)}</textarea><div class="go one"><button class="blk" data-a="runmemo" ${clean(s.v)?'':'disabled'}>저장하고 보고 글 보기</button></div>`;
@@ -266,10 +268,10 @@ function sheet(){
     const r=S.rep.find(x=>x.id===s.id);if(!r){S.sheet=null;return sheet()}
     const f=r.st==='fail';
     h=head(f?'저장하지 못했습니다':'단톡방에 보고하세요')
-    +`<div class="st ${r.st}" role="status">${f?E(r.why):r.st==='saving'?(r.slow?'인터넷이 약해 다시 보내는 중…':'시트에 저장 중…'):'시트에 저장됨'}</div>
+    +`<div class="st ${r.st}" role="status">${f?E(r.why):r.st==='saving'?(r.slow?'인터넷이 약해 다시 보내는 중…':'저장 중…'):'저장됨'}</div>
     ${f&&r.shared?'<p class="msg">이미 카톡으로 보냈다면 고친 뒤 다시 보고해 주세요.</p>':''}
     <pre id="txt">${E(r.text)}</pre>
-    ${f?`<div class="go"><button data-a="drop" data-v="${r.id}">버리기</button><button class="red" data-a="fix" data-v="${r.id}">고쳐서 다시</button></div>`:`<div class="go"><button data-a="copy" data-v="${r.id}">${s.c?'복사했습니다':'글 복사'}</button><button class="talk" data-a="talk" data-v="${r.id}">카톡으로 공유</button></div>${r.shared?'':`<p class="hint alt">전화나 말로 이미 알렸으면 <button data-a="told" data-v="${r.id}" class="mid">보고 완료</button></p>`}`}`;
+    ${f?`<div class="go"><button data-a="drop" data-v="${r.id}">버리기</button><button class="red" data-a="fix" data-v="${r.id}">고쳐서 다시</button></div>`:`<div class="go one"><button class="talk" data-a="talk" data-v="${r.id}">카톡으로 공유</button></div><div class="alt"><button data-a="copy" data-v="${r.id}" class="mid">${s.c?'복사했습니다':'글 복사'}</button>${r.shared?'':`<button data-a="told" data-v="${r.id}" class="mid">이미 알렸음</button>`}</div>`}`;
   }
   box.innerHTML=h;
   if(foc)box.querySelector(`[data-k="${foc}"]`)?.focus({preventScroll:true});
@@ -323,7 +325,7 @@ document.addEventListener('input',e=>{
   if(t.id==='q'){S.q=t.value;list()}
   if(t.id==='mm'){s.v=t.value;$('sheet').querySelector('.blk').disabled=!clean(t.value)}
   if(t.id==='ln'||t.id==='lc'){s[t.id==='ln'?'name':'code']=t.value;$('sheet').querySelector('.blk').disabled=!(s.name.trim()&&s.code.trim())}
-  if(t.dataset.n&&t.dataset.n!=='d'){if(t.dataset.n==='n')t.value=t.value.replace(/\D/g,'').slice(0,5);s.v[t.dataset.n]=t.value;const ok=clean(s.v.a)&&+s.v.n>0&&clean(s.v.u);$('sheet').querySelectorAll('.go button').forEach(b=>b.disabled=!ok)}
+  if(t.dataset.n&&t.dataset.n!=='d'){if(t.dataset.n==='n')t.value=t.value.replace(/\D/g,'').slice(0,5);s.v[t.dataset.n]=t.value;const L=t.parentNode.querySelector('datalist');if(L)[...L.options].some(o=>o.value===t.value)?t.removeAttribute('list'):t.setAttribute('list',L.id); /* 다 맞게 들어가면 추천 목록을 닫아 아래 칸을 가리지 않게 */const ok=clean(s.v.a)&&+s.v.n>0&&clean(s.v.u);$('sheet').querySelectorAll('.go button').forEach(b=>b.disabled=!ok)}
 });
 document.addEventListener('change',e=>{
   const t=e.target;
