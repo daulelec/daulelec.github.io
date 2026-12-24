@@ -241,10 +241,10 @@ function sheet(){
   const head=(t,p='',x=true)=>`<div class="top"><div><h2>${t}</h2>${p?`<p>${p}</p>`:''}</div>${x?'<button data-a="close" data-k="x">닫기</button>':''}</div>`;
   let h='';
   if(s.t==='join')h=head('사용 신청','처음 한 번만 합니다',false)+(s.msg?`<p class="msg" role="alert">${E(s.msg)}</p>`:'')
-    +`<div class="f"><label>이름 (실명)<input id="ln" autocomplete="name" maxlength="20" value="${E(s.name)}"></label><label>회사 코드<input id="lc" autocomplete="off" autocapitalize="off" value="${E(s.code)}"></label></div><div class="go one"><button class="blk" data-a="join" ${!s.busy&&s.name.trim()&&s.code.trim()?'':'disabled'}>${s.busy?'신청하는 중…':'신청'}</button></div>`;
+    +`<div class="f"><label style="grid-column:1/-1">이름 (실명)<input id="ln" autocomplete="name" maxlength="20" value="${E(s.name)}"></label></div><div class="go one"><button class="blk" data-a="join" ${!s.busy&&s.name.trim()?'':'disabled'}>${s.busy?'신청하는 중…':'신청'}</button></div>`;
   if(s.t==='kakao')h=head('인터넷 앱으로 열어 주세요','카톡 안에서는 제대로 쓸 수 없습니다',false)+`<div class="go one"><button class="blk" data-a="ext">인터넷 앱으로 열기</button></div><p class="hint">안 열리면 화면 구석의 점 세 개(⋮)를 누르고 [다른 브라우저로 열기]를 고르세요.</p>`;
   if(s.t==='wait')h=head('승인을 기다리는 중입니다',`${E(S.me.name)} 이름으로 신청했습니다`,false)+`<p class="hint">관리자에게 "신청했습니다"라고 알려 주세요. 승인되면 이 화면이 저절로 바뀝니다.</p><div class="go one"><button class="blk" data-a="again">다시 확인</button></div>`;
-  if(s.t==='staff')h=head('승인 대기','우리 직원이 맞는지 확인하고 누르세요')+`<ul class="cart">${S.pend.map(p=>`<li><span class="n">${E(p.name)}<br><small>${E(p.t)} 신청</small></span><button data-a="no" data-v="${E(p.id)}" ${s.busy?'disabled':''}>거절</button><button class="blue" data-a="yes" data-v="${E(p.id)}" ${s.busy?'disabled':''}>승인</button></li>`).join('')||'<li>기다리는 사람이 없습니다.</li>'}</ul>`;
+  if(s.t==='staff')h=head('승인 대기','직접 연락한 우리 직원만 승인하세요')+`<ul class="cart">${S.pend.map(p=>`<li><span class="n">${E(p.name)}<br><small>${E(p.t)} 신청</small></span><button data-a="no" data-v="${E(p.id)}" ${s.busy?'disabled':''}>거절</button><button class="blue" data-a="yes" data-v="${E(p.id)}" ${s.busy?'disabled':''}>승인</button></li>`).join('')||'<li>기다리는 사람이 없습니다.</li>'}</ul>`;
   if(s.t==='item'){
     const m=get(s.id);if(!m){S.sheet=null;return sheet()}
     const out=s.k==='out',can=m.q-held(m.id,s.e!=null?S.cart[s.e]:null),n=+s.n||0,bad=out&&n>can,rl=!out&&reel(m.d,m.u),ok=n>0&&!bad,k=out?'출고':'입고',more=S.cart.length,u=E(m.u);
@@ -289,7 +289,7 @@ function sheet(){
 const draw=()=>{kinds();list();bars();if(!['join','new','memo'].includes(S.sheet?.t))sheet();save()};
 const open=s=>{S.sheet=s;kinds();list();bars();sheet();save();$('sheet').scrollTop=0;if(s?.t==='memo')$('mm').focus()};
 const KAKAO=/KAKAOTALK/i.test(navigator.userAgent); // 카톡 안의 작은 브라우저: 신청이 따로 저장되고 공유 창이 안 뜰 수 있어 인터넷 앱으로 보낸다
-const askJoin=(msg,name='')=>open(KAKAO?{t:'kakao'}:{t:'join',msg,name,code:''});
+const askJoin=(msg,name='')=>open(KAKAO?{t:'kakao'}:{t:'join',msg,name});
 async function admit(id,yes){S.sheet.busy=1;sheet();try{const r=await call({a:'admit',id,yes});if(r.ok)S.pend=r.pend}catch{S.net='인터넷 연결을 확인해 주세요'}open(S.pend.length?{t:'staff'}:null)}
 function put(){const s=S.sheet,m=get(s.id),c=s.k==='in'&&reel(m.d,m.u)?{k:'in',n:+s.n,m:{d:m.d,f:[...m.f],x:m.x==='자투리'?'':m.x,u:m.u}}:{id:s.id,k:s.k,n:+s.n};if(s.e!=null)S.cart[s.e]=c;else S.cart.push(c)}
 function putNew(){const v=S.sheet.v,t=k=>clean(v[k]);const f=[t('a'),t('b'),t('c'),t('m')],u=t('u'),z=s=>s.toLowerCase().replace(/\s/g,'');
@@ -324,9 +324,9 @@ const A={
   drop:v=>{S.rep=S.rep.filter(x=>x.id!==v);open(null)},
   join:async()=>{
     const s=S.sheet,me={name:s.name.trim(),key:newKey()};s.busy=1;s.msg='';sheet();
-    let r;try{const q=await fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain'},body:JSON.stringify({a:'join',name:me.name,code:s.code.trim(),key:me.key})});r=await q.json()}catch{r={error:'net'}}
+    let r;try{const q=await fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain'},body:JSON.stringify({a:'join',name:me.name,key:me.key})});r=await q.json()}catch{r={error:'net'}}
     s.busy=0;if(r.ok){S.me=me;keep('me',me);open({t:'wait'});return refresh()}
-    s.msg=r.error==='code'?'회사 코드가 맞지 않습니다.':r.error==='full'?'신청이 너무 많이 밀려 있습니다. 관리자에게 알려 주세요.':'신청하지 못했습니다. 잠시 뒤 다시 눌러 주세요.';sheet();
+    s.msg=r.error==='full'?'신청이 너무 많이 밀려 있습니다. 관리자에게 알려 주세요.':'신청하지 못했습니다. 잠시 뒤 다시 눌러 주세요.';sheet();
   },
   ext:()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.origin+location.pathname)},
   staff:()=>open({t:'staff'}), yes:v=>admit(v,true), no:v=>admit(v,false),
@@ -338,7 +338,7 @@ document.addEventListener('input',e=>{
   const t=e.target,s=S.sheet;
   if(t.id==='q'){const w=!S.q;S.q=t.value;if(w!==!S.q)kinds();list()}
   if(t.id==='mm'){s.v=t.value;$('sheet').querySelector('.blk').disabled=!clean(t.value)}
-  if(t.id==='ln'||t.id==='lc'){s[t.id==='ln'?'name':'code']=t.value;$('sheet').querySelector('.blk').disabled=!(s.name.trim()&&s.code.trim())}
+  if(t.id==='ln'){s.name=t.value;$('sheet').querySelector('.blk').disabled=!s.name.trim()}
   if(t.dataset.n&&t.dataset.n!=='d'){if(t.dataset.n==='n'){t.value=t.value.replace(/[^\d.]/g,'').slice(0,5);$('nx').hidden=!(t.value&&!Number.isInteger(+t.value))} /* 5.5 의 점을 지우면 55 가 되므로 지우지 않고 알린다 */s.v[t.dataset.n]=t.value;const L=t.parentNode.querySelector('datalist');if(L)[...L.options].some(o=>o.value===t.value)?t.removeAttribute('list'):t.setAttribute('list',L.id); /* 다 맞게 들어가면 추천 목록을 닫아 아래 칸을 가리지 않게 */const ok=named(s.v);$('sheet').querySelectorAll('.go button:not([data-a=cart])').forEach(b=>b.disabled=!ok)}
 });
 document.addEventListener('change',e=>{
