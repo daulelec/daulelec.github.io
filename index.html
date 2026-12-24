@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 /* 바깥 글꼴·라이브러리를 쓰지 않는다: 이 파일 하나만 있으면 어디서든 열린다 */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#161514);--ink:light-dark(#141312,#f6f3ef);--sub:light-dark(#5d5853,#b5aea6);--line:light-dark(#d9d4ce,#3b3835);--soft:light-dark(#f2efeb,#24211f);--desk:light-dark(#e3ded8,#0c0b0b);--out:light-dark(#b5330f,#c9431c);--outt:light-dark(#b5330f,#ff9270);--in:light-dark(#125a9c,#1f6db3);--int:light-dark(#125a9c,#7fc0ff);--ok:light-dark(#1b6b3a,#7fd6a0)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--bg:#fff;--ink:#141312;--sub:#5d5853;--line:#d9d4ce;--soft:#f2efeb;--desk:#e3ded8;--out:#b5330f;--outt:#b5330f;--in:#125a9c;--int:#125a9c;--ok:#1b6b3a}
+@media (prefers-color-scheme:dark){:root{--bg:#161514;--ink:#f6f3ef;--sub:#b5aea6;--line:#3b3835;--soft:#24211f;--desk:#0c0b0b;--out:#c9431c;--outt:#ff9270;--in:#1f6db3;--int:#7fc0ff;--ok:#7fd6a0}}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--desk);color:var(--ink);font:17px/1.4 "Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif;overflow:hidden;word-break:keep-all}
@@ -150,7 +150,7 @@ async function refresh(){
   try{
     const r=await call({a:'list'});
     if(r.ok){S.me.name=r.me.name;keep('me',S.me);S.admin=r.me.admin;S.pend=r.pend||[];if(S.sheet?.t==='wait')S.sheet=null}
-    if(r.ok&&!waiting().length){S.stock=r.rows.map(v=>{v=v.map(x=>typeof x==='number'?x:String(x));return{id:v[0],d:v[1],f:[2,3,4,5].map(i=>String(v[i])),x:[v[6],v[7]].filter(Boolean).join(' '),u:String(v[8]),q:v[9]}});const at={};S.stock.forEach((m,i)=>at[m.d+'|'+m.f[0]]??=i);S.stock.sort((a,b)=>at[a.d+'|'+a.f[0]]-at[b.d+'|'+b.f[0]]||byNum(a.f[1],b.f[1])||byNum(a.f[2],b.f[2])||byNum(a.f[3],b.f[3])||byNum(a.x,b.x)||b.q-a.q);S.at=Date.now();S.net='';save()}
+    if(r.ok&&!waiting().length){S.stock=r.rows.map(v=>{v=v.map(x=>typeof x==='number'?x:String(x));return{id:v[0],d:v[1],f:[2,3,4,5].map(i=>String(v[i])),x:[v[6],v[7]].filter(Boolean).join(' '),u:String(v[8]),q:v[9]}});const at={};S.stock.forEach((m,i)=>{const k=m.d+'|'+m.f[0];if(!(k in at))at[k]=i});S.stock.sort((a,b)=>at[a.d+'|'+a.f[0]]-at[b.d+'|'+b.f[0]]||byNum(a.f[1],b.f[1])||byNum(a.f[2],b.f[2])||byNum(a.f[3],b.f[3])||byNum(a.x,b.x)||b.q-a.q);S.at=Date.now();S.net='';save()}
     else if(gate(r.error)){S.busy=false;bars();return}
     else if(!r.ok)S.net='목록을 받지 못했습니다';
   }catch{S.net='인터넷 연결을 확인해 주세요'}
