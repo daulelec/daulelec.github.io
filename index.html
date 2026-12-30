@@ -71,6 +71,7 @@ header button{min-height:44px;font-size:0.875rem}
 .bar{display:flex;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}
 .bar button{flex:1;min-height:52px}
 </style>
+<div id="err" class="note" role="alert"></div>
 <div id="adm" class="note"></div>
 <div id="pend" class="note"></div>
 <div id="und" class="note soft"></div>
@@ -108,6 +109,7 @@ textarea{padding:10px;height:150px;resize:vertical}
 .hint{margin:0;color:var(--sub);font-size:1rem}.need{text-align:center;margin-top:-4px;font-weight:700}
 .cart small{font-size:1.125rem;color:var(--sub)}.near b{white-space:normal;font-size:1.25rem}
 .msg.ok{color:var(--ok)}.st small{display:block;font-size:1rem;font-weight:400}.st.late{background:var(--out);border-color:var(--out);color:#fff;font-size:1.375rem;line-height:1.3;padding:14px}
+#err{background:var(--out);color:#fff;font-size:1.25rem;line-height:1.3;justify-content:center;padding:9px}.note small{display:block;font-size:1rem;font-weight:400}.lost{white-space:pre-line;margin:10px 0 0;font-size:1.125rem;overflow-wrap:anywhere}.lost b{display:block;color:var(--out)}
 .note.soft{border-color:var(--line)}
 .pad{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .top p{white-space:pre-line}.mine .no{color:var(--out);font-weight:700}.mine b{white-space:normal;font-size:1.1875rem}
@@ -274,13 +276,15 @@ function list(){
 const mine=()=>S.rep.filter(r=>r.when.startsWith(today())&&!r.of), gone=r=>S.rep.some(x=>x.of===r.id&&x.st==='saved'); // 오늘 이 폰에서 한 것, 취소한 것인지
 function bars(){
   const w=waiting(), un=S.rep.filter(r=>r.st==='fail'||!r.shared), f=un.find(r=>r.st==='fail');
-  $('net').textContent=S.tip||(w.length?(w.some(r=>r.slow)?'다시 보내는 중…':'저장 중…'):S.busy?'수량 확인 중…':S.net||'');
-  const slow=w.find(late), last=S.rep.find(r=>r.lines.length), u=!un.length&&last&&can(last)&&last; // [취소]는 가장 마지막에 한 것에만. 하나를 취소했다고 그 전 것의 [취소]가 이어서 나오면 잘못 누른다
+  $('net').textContent=S.tip||(w.length?(w.some(r=>r.slow)?'다시 보내는 중…':'저장 중…'):S.busy?'수량 확인 중…':'');
+  const slow=w.find(late), last=S.rep.find(r=>r.lines.length), u=last&&can(last)&&last, uu=u&&un.includes(u); // uu: 아직 보고 전이면 빨간 띠 안에 [취소]를 함께 넣는다
+  $('err').textContent=S.net||'';$('err').style.display=S.net&&!slow&&S.stock.length?'flex':'none';
+  // [취소]는 가장 마지막에 한 것에만. 하나를 취소했다고 그 전 것의 [취소]가 이어서 나오면 잘못 누른다
   const n=mine().length;$('mine').style.display=S.me?'':'none';$('mine').textContent='오늘 내가 한 것'+(n?' '+n:'');
   const p=$('pend');p.style.display=un.length?'flex':'none';
   $('adm').style.display=S.pend.length?'flex':'none';$('adm').innerHTML=S.pend.length?`<span>승인 대기 ${S.pend.length}명</span><button data-a="staff">보기</button>`:'';
-  p.innerHTML=un.length?`<span>${f?'저장 안 된 것이 있습니다':slow?'아직 저장 전입니다. 앱을 닫지 마세요':`아직 보고 안 한 것 ${un.length}건`}</span><button data-a="rep" data-v="${(f||slow||un[0]).id}">열기</button>`:'';
-  $('und').style.display=u?'flex':'none';$('und').innerHTML=u?`<span>방금 ${what(u)}</span><button data-a="undo" data-v="${u.id}">취소</button>`:'';
+  p.innerHTML=un.length?`<span>${f?'저장 안 된 것이 있습니다':slow?'아직 저장 전입니다. 앱을 닫지 마세요':`아직 보고 안 한 것 ${un.length}건`}${uu?`<small>방금 ${what(u)}</small>`:''}</span>${uu?`<button data-a="undo" data-v="${u.id}">취소</button>`:''}<button data-a="rep" data-v="${(f||slow||un[0]).id}">열기</button>`:'';
+  $('und').style.display=u&&!uu?'flex':'none';$('und').innerHTML=u&&!uu?`<span>방금 ${what(u)}</span><button data-a="undo" data-v="${u.id}">취소</button>`:'';
   $('bar').innerHTML=`<button data-a="new">새 자재 입고</button><button data-a="memo">메모</button>`+(S.cart.length?`<button class="blk" data-a="cart">담은 것 ${S.cart.length}</button>`:'');
 }
 function sheet(){
@@ -330,7 +334,7 @@ function sheet(){
     const f=r.st==='fail',w=r.st==='saving',l=w&&late(r),d=w?'disabled':'',quiet=r.of&&!r.told,x=gone(r);
     h=head(f?(r.of?'취소하지 못했습니다':'저장하지 못했습니다'):quiet?'방금 것 취소':x?'취소한 기록':r.shared&&!w?'보고한 기록':'단톡방에 보고하세요')
     +`<div class="st ${r.st}${l?' late':''}" role="status">${f?E(r.why):l?'아직 저장 전입니다. 앱을 닫지 마세요<small>인터넷이 되면 저절로 저장됩니다</small>':w?'저장 중…':quiet?'취소했습니다. 단톡방에 보고하지 않아도 됩니다':x?'취소해서 수량이 원래대로 돌아갔습니다':'저장됨'}</div>
-    <pre id="txt">${E(r.text)}</pre>
+    ${f?`<p class="lost"><b>${r.of?'취소되지 않은 것':'저장되지 않은 것'}</b>${E([...r.lines.map(one),...(r.memo?['메모: '+r.memo]:[])].join('\n'))}</p>`:`<pre id="txt">${E(r.text)}</pre>`}
     ${f?(r.of?`<div class="go one"><button class="blk" data-a="ok" data-v="${r.id}">확인</button></div>`:`<div class="go"><button data-a="drop" data-v="${r.id}">버리기</button><button class="red" data-a="fix" data-v="${r.id}">고쳐서 다시</button></div>`)
      :quiet||x?`<div class="go one"><button class="blk" data-a="close" ${d}>확인</button></div>`
      :`<div class="go one"><button class="talk" data-a="talk" data-v="${r.id}" ${d}>카톡으로 공유</button></div>${s.c?'<p class="msg ok">복사했습니다. 단톡방에 붙여 넣은 뒤 [이미 알렸음]을 누르세요.</p>':''}<div class="alt"><button data-a="copy" data-v="${r.id}" class="mid" ${d}>글 복사</button>${r.shared?'':`<button data-a="told" data-v="${r.id}" class="mid" ${d}>이미 알렸음</button>`}</div>${can(r)?`<div class="alt"><button data-a="undo" data-v="${r.id}" class="mid">방금 것 취소</button></div>`:''}`}`;
@@ -359,7 +363,7 @@ const WEB=/iPhone|iPad/.test(navigator.userAgent)?'사파리로':'크롬이나 �
 const askJoin=(msg,name='')=>{open(KAKAO?{t:'kakao'}:{t:'join',msg,name});if(KAKAO&&!askJoin.done){askJoin.done=1;const go=()=>setTimeout(()=>A.ext(),300);document.readyState==='complete'?go():addEventListener('load',go)}};
 async function admit(id,yes){S.sheet.busy=1;sheet();try{const r=await call({a:'admit',id,yes});if(r.ok)S.pend=r.pend}catch{S.net='인터넷 연결을 확인해 주세요'}open(S.pend.length?{t:'staff'}:null)}
 const come=(m,n)=>reel(m.d,m.u)?{k:'in',n,t:today(),m:{d:m.d,f:[...m.f],x:m.x==='자투리'?'':m.x,u:m.u}}:{k:'in',id:m.id,n,t:today()}; // 있는 자재의 입고. m 로 재는 것은 새 줄
-const wipe=()=>{S.q=$('q').value=''}; // 담거나 출고하면 찾던 글자를 비워 다음 자재를 바로 찾게 한다
+const wipe=()=>{S.q=$('q').value='';S.d='';S.f=['','','','']}; // 담거나 출고하면 찾던 글자와 고른 분류를 비워 다음 자재를 바로 찾게 한다
 function put(){wipe();const s=S.sheet,m=get(s.id),c=s.k==='in'?come(m,+s.n):{id:s.id,k:s.k,n:+s.n,t:today()};if(s.e!=null)S.cart[s.e]=c;else S.cart.push(c)}
 // 새 자재: 글자까지 똑같은 자재가 있으면 거기에 더하고, 붙임표·띄어쓰기·대소문자만 다른 자재가 있으면 사람에게 묻는다(합치지 않는다)
 function newOf(){const v=S.sheet.v,d=v.d,f=['a','b','c','m'].map(k=>clean(v[k])),u=unitFit(d,clean(v.u));return{d,f,u,n:+v.n,x:v.x||'',same:m=>m.d===d&&!m.x&&ukey(m.u)===ukey(u)&&m.f.every((y,i)=>y.trim()===f[i])}}
@@ -447,7 +451,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.me){wai
 addEventListener('offline',draw);
 addEventListener('online',()=>{draw();if(S.me){waiting().forEach(push);refresh()}});
 setInterval(bars,20000); // 10분이 지나면 [취소]를 거둔다
-setInterval(()=>{if(S.sheet?.t==='wait'&&!document.hidden)refresh()},15000);
+setInterval(()=>{if((S.sheet?.t==='wait'||S.net&&navigator.onLine)&&!document.hidden)refresh()},15000); // 승인을 기다리거나, 목록을 못 받았으면 15초마다 다시 받는다
 if(S.me&&!S.me.key)S.me=null;
 waiting().forEach(r=>r.old=true);S.cart.forEach(c=>{if(!c.t)c.t=''});
 if(TRY){$('try').hidden=false}
