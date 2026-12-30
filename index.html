@@ -52,6 +52,7 @@ header button{min-height:44px;font-size:0.875rem}
 <header>
   <h1>낭월창고</h1>
   <span id="net" role="status"></span>
+  <button id="mine" data-a="mine"></button>
 </header>
 <div class="find">
   <input id="q" type="search" placeholder="찾기 (예: fcv 4sq 가온)" autocomplete="off" aria-label="자재 찾기">
@@ -109,6 +110,8 @@ textarea{padding:10px;height:150px;resize:vertical}
 .msg.ok{color:var(--ok)}.st small{display:block;font-size:1rem;font-weight:400}.st.late{background:var(--out);border-color:var(--out);color:#fff;font-size:1.375rem;line-height:1.3;padding:14px}
 .note.soft{border-color:var(--line)}
 .pad{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.top p{white-space:pre-line}.mine .no{color:var(--out);font-weight:700}.mine b{white-space:normal;font-size:1.1875rem}
+#mine{flex:0 1 auto;word-break:keep-all;height:auto;padding:0 11px;line-height:1.2}h1{flex:1 0 auto}#net{flex:0 999 auto;word-break:keep-all;white-space:normal;min-width:min-content;line-height:1.2;text-align:right}
 #try{background:#ffd84d;color:#191600;font-weight:700;font-size:0.9375rem;text-align:center;padding:5px 8px}#try[hidden]{display:none}
 </style>
 <div id="shade"><div id="sheet" role="dialog" aria-modal="true"></div></div>
@@ -127,7 +130,7 @@ const read=(k,d)=>{try{return JSON.parse(localStorage.getItem('nw_'+k))??d}catch
 
 // S: 화면 상태. 폰에 남기는 것은 me(이름·폰 비밀 번호표), stock(마지막 목록), rep(보고 글과 아직 저장 중인 것), cart(담은 것)
 const S={d:'',f:['','','',''],q:'',sheet:null,me:read('me',null),stock:read('stock',[]),rep:read('rep',[]),cart:read('cart',[]),at:0,busy:false,net:'',tip:'',admin:false,pend:[],z:false,shut:0};
-const save=()=>{keep('rep',S.rep.filter((r,i)=>i<20||r.st!=='saved'));keep('cart',S.cart);keep('stock',S.stock)};
+const save=()=>{keep('rep',S.rep.filter((r,i)=>i<20||r.st!=='saved'||!r.shared||r.when.startsWith(today())));keep('cart',S.cart);keep('stock',S.stock)};
 const get=id=>S.stock.find(m=>m.id===id), nm=m=>[m.f[0],m.f[1],m.f[2]].filter(Boolean).join(' '), sub=m=>[m.d,m.f[3],m.x].filter(Boolean).join(' · ');
 const full=m=>[m.d,m.f[0],m.f[1],m.f[2],m.x,m.f[3]].filter(Boolean).join('-');
 const N=n=>Number(n).toLocaleString('ko-KR'), cols=d=>COL[d]||COL0, uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
@@ -145,12 +148,16 @@ const flat=s=>s.toLowerCase().replace(/[-\s]/g,'');
 // ----- 찾기 -----
 // 숫자로 시작하는 말은 숫자 중간에서 맞지 않게 한다: 6sq 에 16SQ 가, 50a 에 150A 가 나오지 않는다. 낱말이 시작하는 곳(b)은 앞이 숫자여도 된다
 const IDX=new WeakMap(), idx=m=>{let x=IDX.get(m);if(!x){let t='';const b=new Set();for(const w of[m.d,m.f[0],m.f[1],m.f[2],m.x,m.f[3]].join(' ').toLowerCase().split(/[-\s]+/)){b.add(t.length);t+=w}IDX.set(m,x={t,b})}return x};
-const hit=(m,w)=>{const{t,b}=idx(m);for(let i=t.indexOf(w);i>=0;i=t.indexOf(w,i+1))if(!/\d/.test(w[0])||b.has(i)||!/[\d.]/.test(t[i-1]||''))return true;return false};
-const NICK=[['누전차단기','elcb'],['배선차단기','mccb'],['엘에스','ls'],['스퀘어','sq'],['노멀','노말']];
+// 글자로 끝나는 말(50a, 4sq)은 그 글자가 끝나는 곳까지 맞는 것을 먼저 찾는다: 50a 에 50AF 가 나오지 않는다. 그런 자재가 하나도 없을 때만(loose) 앞부분이 맞는 것도 보여 준다
+const hit=(m,w,loose)=>{const{t,b}=idx(m);for(let i=t.indexOf(w);i>=0;i=t.indexOf(w,i+1)){const e=i+w.length;if(!/\d/.test(w[0])||(b.has(i)||!/[\d.]/.test(t[i-1]||''))&&(loose||b.has(e)||/\d$/.test(w)||!/[a-z가-힣]/.test(t[e]||'')))return true}return false};
+const NICK=[['누전차단기','elcb'],['배선용차단기','mccb'],['누전','elcb'],['배선용','mccb'],['배선차단기','mccb'],['엘에스','ls'],['스퀘어','sq'],['노멀','노말']];
 // 한글 자판인 채로 친 영문(ㄹㅊㅍ → fcv)
 const KEY1='r R rt s sw sg e E f fr fa fq ft fx fv fg a q Q qt t T d w W c z x v g k o i O j p u P h hk ho hl y n nj np nl b m ml l'.split(' '),KEYC='r R s e E f a q Q t T d w W c z x v g'.split(' '),KEYV=KEY1.slice(30),KEYE=['',...'r R rt s sw sg e f fr fa fq ft fx fv fg a q qt t T d w c z x v g'.split(' ')];
 const eng=s=>[...s].map(c=>{const n=c.charCodeAt(0),i=n-0xac00;return i>=0&&i<11172?KEYC[Math.floor(i/588)]+KEYV[Math.floor(i%588/28)]+KEYE[i%28]:n>=0x3131&&n<=0x3163?KEY1[n-0x3131]:c}).join('').toLowerCase();
-const words=q=>q.trim().split(/\s+/).map(flat).filter(Boolean).map(w=>{const a=[w,NICK.reduce((x,[k,v])=>x.split(k).join(v),w)];return /[ㄱ-ㅣ가-힣]/.test(w)&&!S.stock.some(m=>a.some(x=>hit(m,x)))?[eng(w)]:a});
+const words=q=>q.replace(/누전\s+차단기/g,'누전차단기').replace(/배선(용?)\s+차단기|배선\s+용\s*차단기/g,'배선용차단기').replace(/엘\s+에스/g,'엘에스').trim().split(/\s+/).map(flat).filter(Boolean).map(w=>{
+  const a=[w,NICK.reduce((x,[k,v])=>x.split(k).join(v),w)],any=(l,o)=>S.stock.some(m=>l.some(x=>hit(m,x,o)));
+  if(any(a))return{a};if(any(a,1))return{a,loose:1};
+  return /[ㄱ-ㅣ가-힣]/.test(w)?{a:[eng(w)],loose:1}:{a}});
 const kindsAll=()=>[...KIND.filter(k=>S.stock.some(m=>m.d===k)),...new Set(S.stock.map(m=>m.d).filter(d=>!KIND.includes(d)))];
 const live=m=>m.q>0||S.z; // S.z: 다 쓴(0) 자재도 보기
 // 서버와 같은 규칙: 글자 맨 앞의 = + 는 수식이 되므로 뗀다
@@ -207,6 +214,7 @@ async function push(r){ // 저장될 때까지 같은 id 로 다시 보낸다. �
 function done(r,a){
   r.st='saved';r.slow=false;
   a.lines.forEach((l,i)=>{const o=r.lines[i];if(!o)return;const m=get(o.id);if(o.item&&o.id!==l.id){const was=o.id;if(m)m.id=l.id;[...S.cart,...S.rep.flatMap(x=>x.lines)].forEach(c=>{if(c.id===was)c.id=l.id});if(S.sheet?.id===was)S.sheet.id=l.id}o.id=l.id;o.name=l.name;o.before=l.before;o.after=l.after;const s=get(l.id);if(s)s.q=l.after});
+  if(a.gone)S.stock=S.stock.filter(m=>!a.gone.includes(m.id)); // 입고를 취소해 줄째 지워진 새 자재
   r.at=Date.now();if(!r.shared||r.of)r.text=write(r);
   if(r.of){const o=rep(r.of);if(o)o.shared=true} // 보고 전에 취소했으면 둘 다 보고하지 않아도 된다
   draw();refresh();
@@ -233,9 +241,9 @@ function write(r){ // 자재 이름 / 꺼낸 양 / 남은 양을 줄로 나눈�
 const today=()=>when().slice(0,10);
 // 방금 것 취소: 저장한 지 10분 안의 출고·입고만 (서버도 다시 확인한다)
 const can=r=>r.st==='saved'&&!r.of&&!r.undone&&r.lines.length>0&&r.at>Date.now()-6e5;
-const what=r=>['out','in'].filter(k=>r.lines.some(l=>l.k===k)).map(k=>`${k==='out'?'출고':'입고'} ${r.lines.filter(l=>l.k===k).length}건`).join(', ');
+const one=l=>`${l.s||l.name} ${N(l.n)}${l.u} ${l.k==='out'?'출고':'입고'}`, what=r=>one(r.lines[0])+(r.lines.length>1?` 외 ${r.lines.length-1}건`:'');
 function cancel(r){if(!can(r))return open(null);r.undone=1;const told=!!(r.shared||r.copied);
-  send({of:r.id,told,shared:!told,lines:[...r.lines.filter(l=>l.k==='out'),...r.lines.filter(l=>l.k==='in')].map(l=>({k:l.k,id:l.id,n:l.n,u:l.u,name:l.name}))})}
+  send({of:r.id,told,shared:!told,lines:[...r.lines.filter(l=>l.k==='out'),...r.lines.filter(l=>l.k==='in')].map(l=>({k:l.k,id:l.id,n:l.n,u:l.u,name:l.name,s:l.s,y:l.y}))})}
 function when(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
 function send(r){r={id:uid(),st:'saving',shared:false,who:S.me.name,when:when(),memo:'',lines:[],...r};r.text=write(r);S.rep.unshift(r);S.sheet={t:'rep',id:r.id};S.shut=Date.now()+500;guard();draw();$('sheet').scrollTop=0;push(S.rep[0])}
 function run(){
@@ -243,7 +251,7 @@ function run(){
     let m=c.id?get(c.id):null;
     if(!m){m={id:'new'+uid(),d:c.m.d,f:c.m.f,x:c.m.x||'',u:c.m.u,q:0};S.stock.push(m)}
     const before=m.q;m.q+=c.k==='out'?-c.n:c.n;
-    return{k:c.k,id:m.id,n:c.n,u:m.u,name:full(m),before,after:m.q,...(c.id?{}:{m:c.m,item:{d:c.m.d,a:c.m.f[0],b:c.m.f[1],c:c.m.f[2],m:c.m.f[3],x:c.m.x||'',u:c.m.u}})};
+    return{k:c.k,id:m.id,n:c.n,u:m.u,name:full(m),s:nm(m),y:sub(m),before,after:m.q,...(c.id?{}:{m:c.m,item:{d:c.m.d,a:c.m.f[0],b:c.m.f[1],c:c.m.f[2],m:c.m.f[3],x:c.m.x||'',u:c.m.u}})};
   });
   S.cart=[];S.z=false;send({lines});
 }
@@ -257,16 +265,18 @@ function kinds(){
   $('subs').innerHTML=!S.d?'':cols(S.d).map((t,i)=>{if(!S.stock.some(m=>m.d===S.d&&m.f[i]))return '';const o=opts(i);return `<select data-f="${i}" id="f${i}" aria-label="${t}" class="${S.f[i]?'on':''}" ${o.length?'':'disabled'}><option value="">${t}</option>${o.map(v=>`<option ${v===S.f[i]?'selected':''}>${E(v)}</option>`).join('')}</select>`}).join('');
 }
 function list(){
-  const w=words(S.q), all=S.stock.filter(m=>pass(m,4)&&w.every(a=>a.some(x=>hit(m,x)))), on=all.filter(m=>m.q>0), seen=new Set(on.map(m=>full(m)+m.u)), off=all.filter(m=>!(m.q>0)&&!seen.has(full(m)+m.u)&&seen.add(full(m)+m.u)), z=off.length, r=S.z?on.length+z>150?[...off,...on]:all.filter(m=>m.q>0||off.includes(m)):on, top=r.slice(0,150);
+  const w=words(S.q), all=S.stock.filter(m=>pass(m,4)&&w.every(k=>k.a.some(x=>hit(m,x,k.loose)))), on=all.filter(m=>m.q>0), seen=new Set(on.map(m=>full(m)+m.u)), off=all.filter(m=>!(m.q>0)&&!seen.has(full(m)+m.u)&&seen.add(full(m)+m.u)), z=off.length, r=S.z?on.length+z>150?[...off,...on]:all.filter(m=>m.q>0||off.includes(m)):on, top=r.slice(0,150);
   $('list').innerHTML=top.map(m=>`<li><button data-a="item" data-v="${E(m.id)}"><span><b>${E(nm(m))}</b><small>${E(sub(m))}${held(m.id)?` · <strong class="o">${N(held(m.id))}${E(m.u)} 담음</strong>`:''}</small></span><em>${N(m.q)}${E(m.u)}</em></button></li>`).join('')
    +(z?`<li class="none"><button data-a="zero" class="mid">${S.z?'다 쓴 자재 숨기기':`다 쓴 자재 ${N(z)}개 보기`}</button></li>`:'')
    +(r.length>150?`<li class="none">자재가 ${N(r.length)}개입니다. 위에서 골라 좁혀 주세요.</li>`:'')
    ||(S.stock.length?`<li class="none">맞는 자재가 없습니다.<br><br><button data-a="clear" class="mid">조건 모두 지우기</button></li>`:`<li class="none">${S.net?E(S.net)+'<br><br><button data-a="again" class="mid">다시 받기</button>':'자재 목록을 받는 중…'}</li>`);
 }
+const mine=()=>S.rep.filter(r=>r.when.startsWith(today())&&!r.of), gone=r=>S.rep.some(x=>x.of===r.id&&x.st==='saved'); // 오늘 이 폰에서 한 것, 취소한 것인지
 function bars(){
   const w=waiting(), un=S.rep.filter(r=>r.st==='fail'||!r.shared), f=un.find(r=>r.st==='fail');
   $('net').textContent=S.tip||(w.length?(w.some(r=>r.slow)?'다시 보내는 중…':'저장 중…'):S.busy?'수량 확인 중…':S.net||'');
-  const slow=w.find(late), u=!un.length&&S.rep.find(can);
+  const slow=w.find(late), last=S.rep.find(r=>r.lines.length), u=!un.length&&last&&can(last)&&last; // [취소]는 가장 마지막에 한 것에만. 하나를 취소했다고 그 전 것의 [취소]가 이어서 나오면 잘못 누른다
+  const n=mine().length;$('mine').style.display=S.me?'':'none';$('mine').textContent='오늘 내가 한 것'+(n?' '+n:'');
   const p=$('pend');p.style.display=un.length?'flex':'none';
   $('adm').style.display=S.pend.length?'flex':'none';$('adm').innerHTML=S.pend.length?`<span>승인 대기 ${S.pend.length}명</span><button data-a="staff">보기</button>`:'';
   p.innerHTML=un.length?`<span>${f?'저장 안 된 것이 있습니다':slow?'아직 저장 전입니다. 앱을 닫지 마세요':`아직 보고 안 한 것 ${un.length}건`}</span><button data-a="rep" data-v="${(f||slow||un[0]).id}">열기</button>`:'';
@@ -284,6 +294,7 @@ function sheet(){
   if(s.t==='wait')h=head('승인을 기다리는 중입니다',`${E(S.me.name)} 이름으로 신청했습니다`,false)+`<p class="hint">관리자에게 "신청했습니다"라고 알려 주세요. 승인되면 이 화면이 저절로 바뀝니다.</p><div class="go one"><button class="blk" data-a="again">다시 확인</button></div>`;
   if(s.t==='staff')h=head('승인 대기','직접 연락한 우리 직원만 승인하세요')+`<ul class="cart">${S.pend.map(p=>`<li><span class="n">${E(p.name)}<br><small>${E(p.t)} 신청</small></span><button data-a="no" data-v="${E(p.id)}" ${s.busy?'disabled':''}>거절</button><button class="blue" data-a="yes" data-v="${E(p.id)}" ${s.busy?'disabled':''}>승인</button></li>`).join('')||'<li>기다리는 사람이 없습니다.</li>'}</ul>`;
   if(s.t==='ask')h=head(E(s.q),E(s.p),false)+`<div class="go"><button data-a="close">아니요</button><button class="${s.c||'blk'}" data-a="yep">${E(s.y)}</button></div>`;
+  if(s.t==='mine'){const l=mine();h=head('오늘 내가 한 것',l.length?'누르면 보고 글이 나옵니다':'아직 없습니다')+`<ul class="cart mine">${l.map(r=>`<li><button class="n" data-a="see" data-v="${r.id}"><b>${E(r.lines.length?what(r):'메모: '+r.memo)}</b><br><small>${r.when.slice(11)}${r.lines.length===1&&r.lines[0].y?' · '+E(r.lines[0].y):''} · <span class="${gone(r)||r.shared&&r.st==='saved'?'':'no'}">${gone(r)?'취소함':r.st==='fail'?'저장 안 됨':r.st==='saving'?'저장 중':r.shared?'보고함':'보고 안 함'}</span></small></button></li>`).join('')}</ul>`}
   if(s.t==='near')h=head('혹시 이 자재인가요?',`적은 이름: ${E(s.n)}`,false)+`<ul class="cart near">${s.l.map(near).filter(Boolean).map(m=>`<li><button class="n" data-a="pick" data-v="${E(m.id)}"><b>${E(nm(m))}</b><br><small>${E(sub(m))}</small></button><button data-a="pick" data-v="${E(m.id)}">이 자재</button></li>`).join('')}</ul><div class="go one"><button class="blk" data-a="notnear">아니요, 새 자재입니다</button></div>`;
   if(s.t==='item'){
     const m=get(s.id);if(!m){S.sheet=null;return sheet()}
@@ -316,12 +327,12 @@ function sheet(){
   if(s.t==='memo')h=head('메모','단톡방에 알릴 말을 적습니다')+`<textarea id="mm" maxlength="1000" aria-label="메모 내용">${E(s.v)}</textarea><div class="go one"><button class="blk" data-a="runmemo" ${clean(s.v)?'':'disabled'}>저장하고 보고 글 보기</button></div>`;
   if(s.t==='rep'){
     const r=S.rep.find(x=>x.id===s.id);if(!r){S.sheet=null;return sheet()}
-    const f=r.st==='fail',w=r.st==='saving',l=w&&late(r),d=w?'disabled':'',quiet=r.of&&!r.told;
-    h=head(f?(r.of?'취소하지 못했습니다':'저장하지 못했습니다'):quiet?'방금 것 취소':'단톡방에 보고하세요')
-    +`<div class="st ${r.st}${l?' late':''}" role="status">${f?E(r.why):l?'아직 저장 전입니다. 앱을 닫지 마세요<small>인터넷이 되면 저절로 저장됩니다</small>':w?'저장 중…':quiet?'취소했습니다. 단톡방에 보고하지 않아도 됩니다':'저장됨'}</div>
+    const f=r.st==='fail',w=r.st==='saving',l=w&&late(r),d=w?'disabled':'',quiet=r.of&&!r.told,x=gone(r);
+    h=head(f?(r.of?'취소하지 못했습니다':'저장하지 못했습니다'):quiet?'방금 것 취소':x?'취소한 기록':r.shared&&!w?'보고한 기록':'단톡방에 보고하세요')
+    +`<div class="st ${r.st}${l?' late':''}" role="status">${f?E(r.why):l?'아직 저장 전입니다. 앱을 닫지 마세요<small>인터넷이 되면 저절로 저장됩니다</small>':w?'저장 중…':quiet?'취소했습니다. 단톡방에 보고하지 않아도 됩니다':x?'취소해서 수량이 원래대로 돌아갔습니다':'저장됨'}</div>
     <pre id="txt">${E(r.text)}</pre>
     ${f?(r.of?`<div class="go one"><button class="blk" data-a="ok" data-v="${r.id}">확인</button></div>`:`<div class="go"><button data-a="drop" data-v="${r.id}">버리기</button><button class="red" data-a="fix" data-v="${r.id}">고쳐서 다시</button></div>`)
-     :quiet?`<div class="go one"><button class="blk" data-a="close" ${d}>확인</button></div>`
+     :quiet||x?`<div class="go one"><button class="blk" data-a="close" ${d}>확인</button></div>`
      :`<div class="go one"><button class="talk" data-a="talk" data-v="${r.id}" ${d}>카톡으로 공유</button></div>${s.c?'<p class="msg ok">복사했습니다. 단톡방에 붙여 넣은 뒤 [이미 알렸음]을 누르세요.</p>':''}<div class="alt"><button data-a="copy" data-v="${r.id}" class="mid" ${d}>글 복사</button>${r.shared?'':`<button data-a="told" data-v="${r.id}" class="mid" ${d}>이미 알렸음</button>`}</div>${can(r)?`<div class="alt"><button data-a="undo" data-v="${r.id}" class="mid">방금 것 취소</button></div>`:''}`}`;
   }
   box.innerHTML=h;
@@ -336,6 +347,7 @@ const ask=(q,p,y,fn,c)=>{const back=S.sheet;wait();open({t:'ask',q,p,y,fn,c,back
 function leave(){
   const s=S.sheet;if(!s)return;
   if(s.t==='ask'||s.t==='near')return open(s.back);
+  if(s.from)return open({t:'mine'});
   if(s.t==='memo'&&clean(s.v)||s.t==='new'&&s.e==null&&['a','b','c','m','n'].some(k=>clean(s.v[k])))return ask('적던 내용을 지우고 닫을까요?','','지우고 닫기',()=>open(null));
   open(s.e!=null?{t:'cart'}:null);
 }
@@ -347,10 +359,11 @@ const WEB=/iPhone|iPad/.test(navigator.userAgent)?'사파리로':'크롬이나 �
 const askJoin=(msg,name='')=>{open(KAKAO?{t:'kakao'}:{t:'join',msg,name});if(KAKAO&&!askJoin.done){askJoin.done=1;const go=()=>setTimeout(()=>A.ext(),300);document.readyState==='complete'?go():addEventListener('load',go)}};
 async function admit(id,yes){S.sheet.busy=1;sheet();try{const r=await call({a:'admit',id,yes});if(r.ok)S.pend=r.pend}catch{S.net='인터넷 연결을 확인해 주세요'}open(S.pend.length?{t:'staff'}:null)}
 const come=(m,n)=>reel(m.d,m.u)?{k:'in',n,t:today(),m:{d:m.d,f:[...m.f],x:m.x==='자투리'?'':m.x,u:m.u}}:{k:'in',id:m.id,n,t:today()}; // 있는 자재의 입고. m 로 재는 것은 새 줄
-function put(){const s=S.sheet,m=get(s.id),c=s.k==='in'?come(m,+s.n):{id:s.id,k:s.k,n:+s.n,t:today()};if(s.e!=null)S.cart[s.e]=c;else S.cart.push(c)}
+const wipe=()=>{S.q=$('q').value=''}; // 담거나 출고하면 찾던 글자를 비워 다음 자재를 바로 찾게 한다
+function put(){wipe();const s=S.sheet,m=get(s.id),c=s.k==='in'?come(m,+s.n):{id:s.id,k:s.k,n:+s.n,t:today()};if(s.e!=null)S.cart[s.e]=c;else S.cart.push(c)}
 // 새 자재: 글자까지 똑같은 자재가 있으면 거기에 더하고, 붙임표·띄어쓰기·대소문자만 다른 자재가 있으면 사람에게 묻는다(합치지 않는다)
 function newOf(){const v=S.sheet.v,d=v.d,f=['a','b','c','m'].map(k=>clean(v[k])),u=unitFit(d,clean(v.u));return{d,f,u,n:+v.n,x:v.x||'',same:m=>m.d===d&&!m.x&&ukey(m.u)===ukey(u)&&m.f.every((y,i)=>y.trim()===f[i])}}
-function putNew(){const o=newOf(),e=S.sheet.e;if(e!=null)S.cart.splice(e,1);
+function putNew(){wipe();const o=newOf(),e=S.sheet.e;if(e!=null)S.cart.splice(e,1);
   const one=!reel(o.d,o.u),m=one&&S.stock.find(o.same),old=one&&!m&&S.cart.find(c=>!c.id&&o.same({x:'',...c.m}));
   if(old)old.n+=o.n;else S.cart.splice(e??S.cart.length,0,m?{k:'in',id:m.id,n:o.n,t:today()}:{k:'in',n:o.n,t:today(),m:{d:o.d,f:o.f,x:o.x,u:o.u}})}
 const near=v=>{if(!v.startsWith('c:'))return get(v);const m=S.cart[+v.slice(2)]?.m;return m&&{...m,id:v,q:0}}; // 비슷한 자재는 장부와 담은 것 모두에서 찾는다
@@ -380,9 +393,10 @@ const A={
   add:()=>{const e=S.sheet.e!=null;put();open(e?{t:'cart'}:null)}, run:()=>{const s=S.sheet,m=get(s.id);if(s.k==='out'&&s.all&&!S.cart.length)return ask(`${N(+s.n)}${m.u} 모두 출고할까요?`,[nm(m),sub(m)].join(' · '),'모두 출고',()=>{S.sheet=s;put();go()},'red');put();go()},
   runcart:()=>S.cart.some(c=>stale(c)||c.id&&over(c))?open({t:'cart'}):run(), yep:()=>S.sheet.fn(),
   fresh:()=>{S.cart.forEach(c=>c.t=today());open({t:'cart'})}, old:()=>{S.cart=S.cart.filter(c=>!stale(c));open(S.cart.length?{t:'cart'}:null)},
-  pick:v=>{const{back,next}=S.sheet,m=near(v),e=back.e;if(!m)return open(back);S.sheet=back;const o=v.startsWith('c:')&&S.cart[+v.slice(2)];
+  pick:v=>{const{back,next}=S.sheet,m=near(v),e=back.e;if(!m)return open(back);wipe();S.sheet=back;const o=v.startsWith('c:')&&S.cart[+v.slice(2)];
     if(o&&!reel(m.d,m.u)){o.n+=+back.v.n;if(e!=null)S.cart.splice(e,1);return next()}
     const c=o?{k:'in',n:+back.v.n,t:today(),m:{...o.m}}:come(m,+back.v.n);e!=null?S.cart.splice(e,1,c):S.cart.push(c);next()},
+  mine:()=>open({t:'mine'}), see:v=>{wait();open({t:'rep',id:v,from:1})},
   notnear:()=>{const{back,next}=S.sheet;S.sheet=back;putNew();next()},
   cart:()=>open({t:'cart'}), edit:v=>{const c=S.cart[v];if(!c.id){const [a,b,d,m]=c.m.f;return open({t:'new',e:+v,v:{d:c.m.d,u:c.m.u,a,b,c:d,m,x:c.m.x,n:String(c.n)}})}open({t:'item',id:c.id,k:c.k,n:String(c.n),e:+v})},
   del:v=>{S.cart.splice(+v,1);open(S.cart.length?{t:'cart'}:null)},
@@ -394,7 +408,7 @@ const A={
   fix:v=>{const r=rep(v);S.rep=S.rep.filter(x=>x!==r);S.cart=[...r.lines.map(l=>l.item?{k:'in',n:l.n,t:today(),m:l.m}:{k:l.k,id:l.id,n:l.n,t:today()}),...S.cart];r.lines.length?open({t:'cart'}):open({t:'memo',v:r.memo})},
   told:v=>{rep(v).shared=true;open(null)},
   drop:v=>ask('저장 안 된 기록을 버릴까요?','버리면 장부에도 보고 글에도 남지 않습니다','버리기',()=>A.ok(v),'red'), ok:v=>{S.rep=S.rep.filter(x=>x.id!==v);open(null)},
-  undo:v=>{const r=rep(v);if(!r||!can(r))return bars();ask(`방금 ${what(r)}을 취소할까요?`,'수량이 원래대로 돌아갑니다','취소하기',()=>cancel(r),'red')},
+  undo:v=>{const r=rep(v);if(!r||!can(r))return bars();ask(`${what(r)}${r.lines.length>1?'을':'를'} 취소할까요?`,(r.lines.length>1?r.lines.map(one).join('\n'):r.lines[0].y||'')+'\n수량이 원래대로 돌아갑니다','취소하기',()=>cancel(r),'red')},
   join:async()=>{
     const s=S.sheet,me={name:s.name.trim(),key:newKey()};s.busy=1;s.msg='';sheet();
     let r;try{const q=await fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain'},body:JSON.stringify({a:'join',name:me.name,key:me.key})});r=await q.json()}catch{r={error:'net'}}
